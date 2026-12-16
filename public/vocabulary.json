@@ -1,0 +1,508 @@
+[
+  {
+    "id": "lexi-essential",
+    "word": "essential",
+    "pos": "adj.",
+    "meaning": "必要的、不可或缺的",
+    "example": "Clean water is essential for good health.",
+    "translation": "乾淨的水對健康不可或缺。",
+    "collocations": [
+      "essential for"
+    ],
+    "synonyms": [
+      "vital"
+    ],
+    "confusions": [
+      "optional"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-approach",
+    "word": "approach",
+    "pos": "n. / v.",
+    "meaning": "方法；接近",
+    "example": "We need a new approach to waste reduction.",
+    "translation": "我們需要新的減廢方法。",
+    "collocations": [
+      "an approach to"
+    ],
+    "synonyms": [
+      "method"
+    ],
+    "confusions": [
+      "approach vs. reach"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-significant",
+    "word": "significant",
+    "pos": "adj.",
+    "meaning": "重大的、顯著的",
+    "example": "The new bus route made a significant difference to our daily lives.",
+    "translation": "新公車路線大幅改變了我們的日常生活。",
+    "collocations": [
+      "a significant difference"
+    ],
+    "synonyms": [
+      "substantial"
+    ],
+    "confusions": [
+      "sufficient"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-maintain",
+    "word": "maintain",
+    "pos": "v.",
+    "meaning": "維持、保養",
+    "example": "Regular exercise helps maintain a healthy weight.",
+    "translation": "規律運動有助於維持健康的體重。",
+    "collocations": [
+      "maintain a balance"
+    ],
+    "synonyms": [
+      "preserve"
+    ],
+    "confusions": [
+      "contain"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-benefit",
+    "word": "benefit",
+    "pos": "n. / v.",
+    "meaning": "益處；受益",
+    "example": "Students benefit from regular feedback.",
+    "translation": "學生從定期回饋中受益。",
+    "collocations": [
+      "benefit from"
+    ],
+    "synonyms": [
+      "gain"
+    ],
+    "confusions": [
+      "profit"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-adapt",
+    "word": "adapt",
+    "pos": "v.",
+    "meaning": "適應、改編",
+    "example": "It took me a month to adapt to the colder climate.",
+    "translation": "我花了一個月適應較冷的氣候。",
+    "collocations": [
+      "adapt to"
+    ],
+    "synonyms": [
+      "adjust"
+    ],
+    "confusions": [
+      "adopt"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-opportunity",
+    "word": "opportunity",
+    "pos": "n.",
+    "meaning": "機會",
+    "example": "The exchange program gave us an opportunity to practice English.",
+    "translation": "交換計畫讓我們有機會練習英文。",
+    "collocations": [
+      "an opportunity to"
+    ],
+    "synonyms": [
+      "chance"
+    ],
+    "confusions": [
+      "possibility"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-prevent",
+    "word": "prevent",
+    "pos": "v.",
+    "meaning": "防止",
+    "example": "The heavy rain did not prevent us from finishing the race.",
+    "translation": "大雨沒有阻止我們跑完比賽。",
+    "collocations": [
+      "prevent someone from"
+    ],
+    "synonyms": [
+      "stop"
+    ],
+    "confusions": [
+      "protect"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-evidence",
+    "word": "evidence",
+    "pos": "n.",
+    "meaning": "證據",
+    "example": "There is little evidence to support his claim.",
+    "translation": "幾乎沒有證據支持他的說法。",
+    "collocations": [
+      "strong evidence"
+    ],
+    "synonyms": [
+      "proof"
+    ],
+    "confusions": [
+      "evident"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-reduce",
+    "word": "reduce",
+    "pos": "v.",
+    "meaning": "減少",
+    "example": "Taking the train can reduce air pollution.",
+    "translation": "搭火車能減少空氣污染。",
+    "collocations": [
+      "reduce costs"
+    ],
+    "synonyms": [
+      "decrease"
+    ],
+    "confusions": [
+      "reuse"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-available",
+    "word": "available",
+    "pos": "adj.",
+    "meaning": "可取得的、有空的",
+    "example": "Free tickets are available at the front desk.",
+    "translation": "服務臺可索取免費票券。",
+    "collocations": [
+      "available to"
+    ],
+    "synonyms": [
+      "accessible"
+    ],
+    "confusions": [
+      "valuable"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-challenge",
+    "word": "challenge",
+    "pos": "n. / v.",
+    "meaning": "挑戰",
+    "example": "Finding a quiet place to study can be a challenge.",
+    "translation": "找個安靜的讀書地點可能是項挑戰。",
+    "collocations": [
+      "face a challenge"
+    ],
+    "synonyms": [
+      "difficulty"
+    ],
+    "confusions": [
+      "change"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-aware",
+    "word": "aware",
+    "pos": "adj.",
+    "meaning": "察覺到的",
+    "example": "Are you aware of the risks involved?",
+    "translation": "你是否知道其中的風險？",
+    "collocations": [
+      "be aware of"
+    ],
+    "synonyms": [
+      "conscious"
+    ],
+    "confusions": [
+      "awake"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-affect",
+    "word": "affect",
+    "pos": "v.",
+    "meaning": "影響",
+    "example": "A lack of sleep can affect your memory.",
+    "translation": "睡眠不足會影響記憶力。",
+    "collocations": [
+      "affect performance"
+    ],
+    "synonyms": [
+      "influence"
+    ],
+    "confusions": [
+      "effect"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-consider",
+    "word": "consider",
+    "pos": "v.",
+    "meaning": "考慮、認為",
+    "example": "Have you ever considered studying abroad?",
+    "translation": "你曾考慮出國念書嗎？",
+    "collocations": [
+      "consider doing"
+    ],
+    "synonyms": [
+      "contemplate"
+    ],
+    "confusions": [
+      "regard"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-accurate",
+    "word": "accurate",
+    "pos": "adj.",
+    "meaning": "準確的",
+    "example": "The forecast turned out to be accurate.",
+    "translation": "結果預報很準確。",
+    "collocations": [
+      "accurate information"
+    ],
+    "synonyms": [
+      "precise"
+    ],
+    "confusions": [
+      "acute"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-expand",
+    "word": "expand",
+    "pos": "v.",
+    "meaning": "擴大",
+    "example": "The library plans to expand its collection.",
+    "translation": "圖書館計畫擴充館藏。",
+    "collocations": [
+      "expand a business"
+    ],
+    "synonyms": [
+      "enlarge"
+    ],
+    "confusions": [
+      "expend"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-impact",
+    "word": "impact",
+    "pos": "n. / v.",
+    "meaning": "衝擊、影響",
+    "example": "Tourism has a major impact on the local economy.",
+    "translation": "觀光對當地經濟有重大影響。",
+    "collocations": [
+      "have an impact on"
+    ],
+    "synonyms": [
+      "effect"
+    ],
+    "confusions": [
+      "compact"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-resource",
+    "word": "resource",
+    "pos": "n.",
+    "meaning": "資源",
+    "example": "Water is a precious natural resource.",
+    "translation": "水是珍貴的天然資源。",
+    "collocations": [
+      "natural resources"
+    ],
+    "synonyms": [
+      "asset"
+    ],
+    "confusions": [
+      "source"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-achieve",
+    "word": "achieve",
+    "pos": "v.",
+    "meaning": "達成",
+    "example": "They worked together to achieve their goal.",
+    "translation": "他們合作達成目標。",
+    "collocations": [
+      "achieve a goal"
+    ],
+    "synonyms": [
+      "accomplish"
+    ],
+    "confusions": [
+      "receive"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-supply",
+    "word": "supply",
+    "pos": "n. / v.",
+    "meaning": "供應、供給品",
+    "example": "Local farms supply the school with vegetables.",
+    "translation": "當地農場供應學校蔬菜。",
+    "collocations": [
+      "supply A with B"
+    ],
+    "synonyms": [
+      "provide"
+    ],
+    "confusions": [
+      "apply"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "lexi-reliable",
+    "word": "reliable",
+    "pos": "adj.",
+    "meaning": "可靠的",
+    "example": "We need a reliable source of information.",
+    "translation": "我們需要可靠的資訊來源。",
+    "collocations": [
+      "reliable data"
+    ],
+    "synonyms": [
+      "dependable"
+    ],
+    "confusions": [
+      "reliant"
+    ],
+    "source": "Lexi 精選",
+    "tags": [
+      "學測基礎"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  }
+]

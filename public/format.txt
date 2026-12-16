@@ -1,0 +1,49 @@
+Lexi vocabulary.json v1 ｜ ChatGPT 英文複習專案指令
+
+請只輸出 UTF-8 JSON 陣列，每個英文詞條一個物件，不加 Markdown、註解或額外說明。使用臺灣繁體中文。不要包含個人複習紀錄或任何憑證。欄位如下：
+
+id            唯一且永久不變的字串，建議使用 UUID。更新同一詞條須沿用舊 ID。
+word          英文原形，不含詞性。去除前後空白，忽略大小寫去重。
+pos           詞性字串，多詞性以「 / 」依序列出。
+meaning       繁中釋義字串，多義用「；」依序對應詞性。
+example       自然的英文例句，含完整原形，方便自動挖空。
+translation   例句的繁中翻譯。
+collocations  常用搭配詞，字串陣列。
+synonyms      同義詞，字串陣列。
+confusions    易混淆字，字串陣列。
+source        來源字串。自編內容請標「自編」，不得捏造歷屆試題出處。
+tags          分類標籤，字串陣列。
+createdAt     首次建立的 UTC ISO 8601 日期時間字串。
+updatedAt     最後修改的 UTC ISO 8601 日期時間字串。
+
+缺少陣列內容請用 []。CSV 首列使用相同欄名，陣列以 | 分隔，含逗號的文字用雙引號包住。
+簡易匯入只要求 word 與 meaning，App 補足其他欄位。請匯出完整 JSON 再與別的專案交換。
+相同單字保留本機 ID，以匯入的欄位覆蓋，不比較修改時間。同 ID 配不同單字則拒絕整批。匯入不會刪除其他單字。多義共用一張卡片。
+完整範例
+[
+  {
+    "id": "gsat-001",
+    "word": "improve",
+    "pos": "v.",
+    "meaning": "改善、進步",
+    "example": "Daily practice can improve your writing.",
+    "translation": "每天練習可以改善你的寫作。",
+    "collocations": [
+      "improve skills",
+      "improve quality"
+    ],
+    "synonyms": [
+      "enhance"
+    ],
+    "confusions": [
+      "prove"
+    ],
+    "source": "英文複習",
+    "tags": [
+      "學測",
+      "動詞"
+    ],
+    "createdAt": "2026-01-01T00:00:00Z",
+    "updatedAt": "2026-01-01T00:00:00Z"
+  }
+]

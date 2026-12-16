@@ -1,0 +1,27 @@
+[
+  {
+    "id": "gsat-001",
+    "word": "improve",
+    "pos": "v.",
+    "meaning": "改善、進步",
+    "example": "Daily practice can improve your writing.",
+    "translation": "每天練習可以改善你的寫作。",
+    "collocations": [
+      "improve skills",
+      "improve quality"
+    ],
+    "synonyms": [
+      "enhance"
+    ],
+    "confusions": [
+      "prove"
+    ],
+    "source": "英文複習",
+    "tags": [
+      "學測",
+      "動詞"
+    ],
+    "createdAt": "2026-01-01T00:00:00Z",
+    "updatedAt": "2026-01-01T00:00:00Z"
+  }
+]

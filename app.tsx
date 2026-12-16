@@ -1,0 +1,906 @@
+import { Questions } from "./Questions";
+import { useState, useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import { fsrs, createEmptyCard } from "ts-fsrs";
+import {
+  BookOpen,
+  House,
+  LibraryBig,
+  ChartColumn,
+  Settings,
+  Layers,
+  Clock3,
+  Volume2,
+  ArrowRight,
+  ChevronRight,
+  CalendarDays,
+  CheckCircle2,
+  RotateCw,
+  Sparkles,
+  X,
+  Plus,
+  Upload,
+  Lightbulb,
+} from "lucide-react";
+import {
+  read,
+  write,
+  day,
+  merge,
+  parse,
+  restore,
+  save,
+  lists,
+  type Word,
+  type Data,
+} from "./model";
+import "./style.css";
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  navigator.serviceWorker.register("./sw.js");
+const tabs = ["今日", "單字庫", "測驗", "統計", "設定"],
+  icons = [House, LibraryBig, Layers, ChartColumn, Settings];
+const grades = [1, 2, 3, 4] as const;
+const initial = await read();
+const fmt = (d: Date) =>
+  d.toLocaleString("zh-TW", {
+    timeZone: "Asia/Taipei",
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+function Sound({ word }: { word: string }) {
+  return (
+    <button
+      aria-label={"播放 " + word}
+      className="sound"
+      onClick={() => {
+        if (!window.speechSynthesis) return alert("此裝置不支援語音");
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang = "en-US";
+        u.rate = 0.85;
+        u.onerror = (e) => {
+          if (!["interrupted", "canceled"].includes(e.error))
+            alert("請確認已安裝英文語音");
+        };
+        speechSynthesis.speak(u);
+      }}
+    >
+      <Volume2 size={19} />
+    </button>
+  );
+}
+function App() {
+  const [examTest, test] = useState(false);
+  const [data, set] = useState(initial),
+    [page, go] = useState(0),
+    [now, tick] = useState(new Date()),
+    [query, search] = useState(""),
+    [tag, filter] = useState(""),
+    [active, start] = useState<Word>(),
+    [back, flip] = useState(false),
+    [detail, show] = useState<Word>(),
+    [editing, edit] = useState(false),
+    [mode, practice] = useState(""),
+    [answer, type] = useState(""),
+    [period, range] = useState(7);
+  const lock = useRef(false);
+  const { words, cards, settings: s, logs } = data;
+  const today = day(now),
+    history = logs.filter((l) => day(l.log.review) === today),
+    done = new Set(history.map((l) => l.id)).size;
+  const learned = words
+    .filter((w) => cards[w.id])
+    .sort((a, b) => +cards[a.id].due - +cards[b.id].due);
+  const due = learned.filter((w) => cards[w.id].due <= now);
+  const fresh = words
+    .filter((w) => !cards[w.id])
+    .slice(
+      0,
+      Math.max(0, s.limit - history.filter((l) => l.log.state === 0).length),
+    );
+  const queue = [...due, ...fresh],
+    total = queue.length;
+  const engine = fsrs({
+    request_retention: s.retention / 100,
+    enable_fuzz: false,
+  });
+  const difficult = learned.filter(
+    (w) =>
+      cards[w.id].lapses ||
+      cards[w.id].difficulty >= 7 ||
+      logs.some((l) => l.id === w.id && l.log.rating === 1),
+  );
+  const date = new Date(today + "T12:00:00+08:00").toLocaleDateString("zh-TW", {
+    month: "long",
+    day: "numeric",
+    weekday: "long",
+    timeZone: "Asia/Taipei",
+  });
+  const countdown = s.exam
+    ? Math.round((Date.parse(s.exam) - Date.parse(today)) / 86400000)
+    : null;
+  async function update(p: Partial<Data>) {
+    if (lock.current) return false;
+    lock.current = true;
+    try {
+      const n = { ...data, ...p, revision: data.revision + 1 };
+      await write(n, !!p.words);
+      set(n);
+      return true;
+    } catch (e) {
+      alert(String(e));
+      return false;
+    } finally {
+      lock.current = false;
+    }
+  }
+  function open(w?: Word, m = "") {
+    start(w);
+    flip(false);
+    practice(m);
+    type("");
+    window.scrollTo(0, 0);
+  }
+  function navigate(i: number) {
+    test(false);
+    open();
+    go(i);
+    show(undefined);
+    edit(false);
+  }
+  useEffect(() => {
+    const refresh = () => tick(new Date());
+    const id = setInterval(refresh, 5000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = s.theme;
+  }, [s.theme]);
+  useEffect(() => {
+    if (active && !mode && !queue.includes(active)) navigate(0);
+  }, [active, mode, today]);
+  async function rate(g: (typeof grades)[number]) {
+    if (!active || mode || !back) return;
+    const t = new Date();
+    if (day(t) !== today || !queue.includes(active)) {
+      tick(t);
+      navigate(0);
+      return;
+    }
+    const { card, log } = engine.next(
+      cards[active.id] || createEmptyCard(t),
+      t,
+      g,
+    );
+    if (
+      await update({
+        cards: { ...cards, [active.id]: card },
+        logs: [...logs, { id: active.id, log }],
+      })
+    ) {
+      tick(t);
+      open(queue.find((w) => w !== active));
+    }
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (!active || e.repeat || e.target instanceof HTMLInputElement) return;
+      if (e.key === "Escape") navigate(page);
+      if (e.code === "Space") {
+        e.preventDefault();
+        flip(true);
+      }
+      if (back)
+        grades.forEach((g) => {
+          if (e.key === String(g)) rate(g);
+        });
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+  async function load(text: string, csv = false, backup = false) {
+    try {
+      if (backup) {
+        const n = restore(text);
+        if (confirm("還原將取代目前所有資料，確定繼續？") && (await update(n)))
+          navigate(0);
+      } else {
+        const rows = parse(text, csv),
+          merged = merge(words, rows);
+        if (
+          confirm(
+            "匯入 " +
+              rows.length +
+              " 筆，新增 " +
+              (merged.length - words.length) +
+              " 個單字。同名內容以匯入檔為準，保留複習紀錄。",
+          ) &&
+          (await update({ words: merged }))
+        ) {
+          filter("");
+          search("");
+          navigate(1);
+        }
+      }
+    } catch (e) {
+      alert(String(e));
+    }
+  }
+  function upload(backup = false) {
+    return (
+      <label className="btn">
+        <Upload size={17} />
+        {backup ? "還原備份" : "匯入"}
+        <input
+          hidden
+          type="file"
+          accept={backup ? ".json" : ".csv,.json"}
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) await load(await f.text(), /\.csv$/i.test(f.name), backup);
+          }}
+        />
+      </label>
+    );
+  }
+  function rows(ws: Word[]) {
+    return (
+      <section className="rows">
+        {ws.map((w) => (
+          <div className="row" key={w.id}>
+            <button
+              className="entry"
+              onClick={() => {
+                show(w);
+                edit(false);
+                window.scrollTo(0, 0);
+              }}
+            >
+              <strong>{w.word}</strong>
+              <small>
+                {w.pos}　{w.meaning}
+              </small>
+            </button>
+            <span className={cards[w.id] ? "badge due" : "badge"}>
+              {!cards[w.id]
+                ? "新單字"
+                : cards[w.id].due <= now
+                  ? "待複習"
+                  : "已學習"}
+            </span>
+            <Sound word={w.word} />
+          </div>
+        ))}
+        {!ws.length && <p>目前沒有符合的單字</p>}
+      </section>
+    );
+  }
+  function definition(w: Word) {
+    const c = cards[w.id];
+    return (
+      <article className="answer">
+        <h3>
+          <small>{w.pos}</small> {w.meaning}
+        </h3>
+        <blockquote>
+          {w.example}
+          <br />
+          <small>{w.translation}</small>
+        </blockquote>
+        {[
+          ["搭配詞", w.collocations.join("、")],
+          ["同義詞", w.synonyms.join("、")],
+          ["易混淆", w.confusions.join("、")],
+          ["來源", w.source],
+        ].map(([k, v]) => (
+          <p key={k}>
+            <small>{k}　</small>
+            {v || "—"}
+          </p>
+        ))}
+        {detail && c && (
+          <details>
+            <summary>記憶狀態與歷史</summary>
+            <p>
+              難度 {c.difficulty.toFixed(2)} · 穩定度 {c.stability.toFixed(2)}{" "}
+              天 · 回想率 {engine.get_retrievability(c, now)}
+            </p>
+            <p>
+              複習 {c.reps} 次 · 遺忘 {c.lapses} 次 · 下次 {fmt(c.due)}
+            </p>
+            {logs
+              .filter((l) => l.id === w.id)
+              .reverse()
+              .map(({ log }, i) => (
+                <p key={i}>
+                  {fmt(log.review)} ·{" "}
+                  {["", "Again", "Hard", "Good", "Easy"][log.rating]}
+                </p>
+              ))}
+          </details>
+        )}
+      </article>
+    );
+  }
+  const blanks = words.filter((w) =>
+    w.example.toLowerCase().includes(w.word.toLowerCase()),
+  );
+  const examDate = s.exam ? new Date(s.exam + "T08:00:00+08:00") : now;
+  const target = examDate > now ? examDate : now;
+  const forecast = (w: Word) =>
+    engine.get_retrievability(cards[w.id], target, false);
+  const cram =
+    mode === "考前總複習" || page === 2
+      ? [
+          ...learned.slice().sort((a, b) => forecast(a) - forecast(b)),
+          ...words.filter((w) => !cards[w.id]),
+        ]
+      : [];
+  const pool =
+    mode === "考前總複習"
+      ? cram
+      : mode === "易忘加強"
+        ? difficult
+        : mode === "例句填空"
+          ? blanks
+          : words;
+  const spell = mode === "單字拼寫" || mode === "例句填空";
+  const card = active && (
+    <>
+      <div className="between">
+        <b>
+          {mode || "今日複習"} · {mode ? "自由練習" : "剩餘 " + total + " 個"}
+        </b>
+        <button onClick={() => navigate(page)}>
+          <X />
+        </button>
+      </div>
+      <section className="flash">
+        <div className="center">
+          <h1>
+            {!back && mode === "例句填空"
+              ? active.example
+                  .split(
+                    new RegExp(
+                      active.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+                      "ig",
+                    ),
+                  )
+                  .join("____")
+              : !back && (mode === "中文回想英文" || spell)
+                ? active.meaning
+                : active.word}
+          </h1>
+          <Sound word={active.word} />
+        </div>
+        {back ? (
+          <>
+            {spell && (
+              <b>
+                {answer.trim().toLowerCase() === active.word.toLowerCase()
+                  ? "答對了！"
+                  : "你的答案：" + answer}
+              </b>
+            )}
+            {definition(active)}
+          </>
+        ) : spell ? (
+          <input
+            autoFocus
+            autoComplete="off"
+            autoCapitalize="none"
+            placeholder="輸入英文單字"
+            value={answer}
+            onChange={(e) => type(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && flip(true)}
+          />
+        ) : (
+          active.example &&
+          mode !== "中文回想英文" && (
+            <details>
+              <summary>
+                <Lightbulb size={16} /> 例句提示
+              </summary>
+              {active.example}
+            </details>
+          )
+        )}
+      </section>
+      {!back ? (
+        <button className="primary full" onClick={() => flip(true)}>
+          顯示答案
+        </button>
+      ) : mode ? (
+        <button
+          className="primary full"
+          onClick={() =>
+            open(pool[(pool.indexOf(active) + 1) % pool.length], mode)
+          }
+        >
+          下一個
+        </button>
+      ) : (
+        <div className="ratings">
+          {grades.map((g) => {
+            const result = engine.repeat(
+              cards[active.id] || createEmptyCard(now),
+              now,
+            )[g].card;
+            return (
+              <button key={g} onClick={() => rate(g)}>
+                <b>{["", "Again", "Hard", "Good", "Easy"][g]}</b>
+                <span>
+                  {["", "完全忘記", "勉強想起", "正確想起", "非常熟悉"][g]}
+                </span>
+                {result.scheduled_days
+                  ? result.scheduled_days + " 天"
+                  : Math.round((+result.due - +now) / 60000) + " 分鐘"}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <p className="hint">
+        {mode ? "練習不改變 FSRS 排程" : "空白鍵顯示答案 · 1–4 評分"}
+      </p>
+    </>
+  );
+  const home = (
+    <>
+      <div className="hero">
+        <div className="eyebrow">
+          <span />
+          今日任務
+        </div>
+        <h1>
+          {total ? (
+            <>
+              {total} <em>個單字</em>
+            </>
+          ) : (
+            "目前已完成"
+          )}
+        </h1>
+        <div className="estimate">
+          <Clock3 size={16} />
+          {total
+            ? "預估 " + Math.ceil(total / 4) + " 分鐘"
+            : learned.length
+              ? "下次複習 " + fmt(cards[learned[0].id].due)
+              : "可調整每日新單字上限"}
+        </div>
+        <button
+          className="primary"
+          onClick={() => (total ? open(queue[0]) : navigate(2))}
+        >
+          {total ? "開始今日複習" : "自由練習"}
+          <ArrowRight size={20} />
+        </button>
+      </div>
+      <section className="metrics">
+        {[RotateCw, Sparkles, CheckCircle2, BookOpen].map((I, i) => (
+          <div key={i}>
+            <span>
+              <I size={18} />
+              {["待複習", "今日新字", "今日完成", "累計學習"][i]}
+            </span>
+            <b>{[due.length, fresh.length, done, learned.length][i]}</b>
+          </div>
+        ))}
+      </section>
+      <div className="between">
+        <h2>{total ? "今日單字" : "接下來的複習"}</h2>
+        <button onClick={() => navigate(1)}>
+          查看單字庫
+          <ChevronRight size={16} />
+        </button>
+      </div>
+      {rows((total ? queue : learned).slice(0, 5))}
+    </>
+  );
+  const library = (
+    <>
+      <div className="between">
+        <h2>單字庫 · {words.length}</h2>
+        <div className="flex">
+          {upload()}
+          <button className="primary" onClick={() => edit(true)}>
+            <Plus size={18} />
+            新增
+          </button>
+        </div>
+      </div>
+      <div className="flex">
+        <input
+          placeholder="搜尋單字或中文解釋"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        <select value={tag} onChange={(e) => filter(e.target.value)}>
+          <option value="">全部分類</option>
+          {[...new Set(words.flatMap((w) => w.tags))].map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </select>
+      </div>
+      {rows(
+        words.filter(
+          (w) =>
+            (!tag || w.tags.includes(tag)) &&
+            (w.word + " " + w.meaning)
+              .toLowerCase()
+              .includes(query.toLowerCase()),
+        ),
+      )}
+      <section>
+        <button onClick={() => save("vocabulary.json", words)}>
+          匯出 JSON
+        </button>
+        <button onClick={() => save("vocabulary.csv", words, true)}>
+          匯出 CSV
+        </button>
+        <details>
+          <summary>從 GitHub 公開單字庫合併</summary>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                const url = new URL(
+                  String(new FormData(e.currentTarget).get("url")),
+                );
+                if (
+                  url.origin !== "https://raw.githubusercontent.com" ||
+                  url.search
+                )
+                  throw Error("請使用公開的 GitHub Raw 網址");
+                const r = await fetch(url, { credentials: "omit" });
+                if (!r.ok) throw Error("下載失敗");
+                await load(await r.text());
+              } catch (e) {
+                alert(String(e));
+              }
+            }}
+          >
+            <input
+              required
+              name="url"
+              placeholder="https://raw.githubusercontent.com/…/vocabulary.json"
+            />
+            <button>下載並合併</button>
+          </form>
+        </details>
+      </section>
+    </>
+  );
+  const editor = (
+    <section>
+      <h2>{detail ? "編輯" : "新增"}單字</h2>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          try {
+            const row = Object.fromEntries(new FormData(e.currentTarget));
+            if (
+              !detail &&
+              words.some(
+                (w) =>
+                  w.word.toLowerCase() ===
+                  String(row.word).trim().toLowerCase(),
+              )
+            )
+              throw Error("單字已存在，請改用編輯");
+            if (await update({ words: merge(words, [row]) })) navigate(1);
+          } catch (e) {
+            alert(String(e));
+          }
+        }}
+      >
+        {(
+          [
+            "word",
+            "pos",
+            "meaning",
+            "example",
+            "translation",
+            ...lists,
+            "source",
+          ] as const
+        ).map((k, i) => (
+          <label key={k}>
+            {
+              [
+                "英文單字",
+                "詞性",
+                "中文解釋",
+                "英文例句",
+                "中文翻譯",
+                "分類",
+                "同義詞",
+                "易混淆單字",
+                "搭配詞",
+                "來源",
+              ][i]
+            }
+            {i >= 5 && i <= 8 ? "（多項用 | 分隔）" : ""}
+            <input
+              name={k}
+              required={i === 0 || i === 2}
+              readOnly={!!detail && !i}
+              defaultValue={
+                detail
+                  ? Array.isArray(detail[k])
+                    ? (detail[k] as string[]).join("|")
+                    : (detail[k] as string)
+                  : ""
+              }
+            />
+          </label>
+        ))}
+        <button className="primary">儲存</button>
+        <button type="button" onClick={() => edit(false)}>
+          取消
+        </button>
+      </form>
+    </section>
+  );
+  const settings = (
+    <>
+      <h2>設定</h2>
+      <section>
+        <form
+          key={JSON.stringify(s)}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            if (
+              await update({
+                settings: {
+                  limit: Number(f.get("limit")),
+                  retention: Number(f.get("retention")),
+                  exam: String(f.get("exam")),
+                  theme: String(f.get("theme")),
+                },
+              })
+            )
+              alert("已儲存設定");
+          }}
+        >
+          <label>
+            每日新單字上限
+            <input
+              name="limit"
+              required
+              type="number"
+              min="0"
+              max="999"
+              defaultValue={s.limit}
+            />
+          </label>
+          <label>
+            目標記憶保留率（70–99%）
+            <input
+              name="retention"
+              required
+              type="number"
+              min="70"
+              max="99"
+              defaultValue={s.retention}
+            />
+          </label>
+          <label>
+            學測日期
+            <input name="exam" type="date" defaultValue={s.exam} />
+          </label>
+          <label>
+            外觀
+            <select name="theme" defaultValue={s.theme}>
+              {["自動", "淺色", "深色"].map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </label>
+          <button className="primary">儲存設定</button>
+        </form>
+        <p>以臺北時間午夜換日。保留率將從下次評分起生效。</p>
+      </section>
+      <section>
+        <h3>本機資料</h3>
+        <p>資料僅存於此瀏覽器，換裝置或清除資料前請先備份。</p>
+        <button
+          onClick={() =>
+            save("lexi-" + today + ".json", { ...data, version: 1 })
+          }
+        >
+          完整備份
+        </button>
+        {upload(true)}
+      </section>
+    </>
+  );
+  const reviews = logs.filter((l) => l.log.state !== 0);
+  function bars(n: number, future = false) {
+    const dates = Array.from({ length: n }, (_, i) =>
+      day(new Date(+now + (future ? i + 1 : i - n + 1) * 86400000)),
+    );
+    const counts = dates.map((d) =>
+      future
+        ? learned.filter((w) => day(cards[w.id].due) === d).length
+        : logs.filter((l) => day(l.log.review) === d).length,
+    );
+    return (
+      <div className="bars">
+        {dates.map((d, i) => (
+          <div key={d}>
+            {counts[i]}
+            <i
+              style={{ height: 3 + (65 * counts[i]) / Math.max(1, ...counts) }}
+            />
+            {d.slice(5).replace("-", "/")}
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const stats = (
+    <>
+      <h2>學習統計</h2>
+      <section>
+        <div className="between">
+          <h3>每日複習次數</h3>
+          <button onClick={() => range(period === 7 ? 30 : 7)}>
+            最近 {period} 天 ▾
+          </button>
+        </div>
+        {bars(period)}
+        <h3>未來七天到期單字</h3>
+        {bars(7)}
+      </section>
+      <section>
+        <h3>
+          累計回想成功率　
+          {reviews.length
+            ? Math.round(
+                (100 * reviews.filter((l) => l.log.rating > 1).length) /
+                  reviews.length,
+              ) + "%"
+            : "—"}
+        </h3>
+        <p>
+          未學 {words.length - learned.length}　學習中{" "}
+          {learned.filter((w) => cards[w.id].stability < 21).length}
+          　熟練（穩定度 ≥ 21 天）
+          {learned.filter((w) => cards[w.id].stability >= 21).length}
+        </p>
+        <h3>來源進度</h3>
+        {[...new Set(words.map((w) => w.source))].map((x) => (
+          <p key={x}>
+            {x || "未分類"}　{learned.filter((w) => w.source === x).length} /{" "}
+            {words.filter((w) => w.source === x).length}
+          </p>
+        ))}
+      </section>
+      <h2>易忘單字</h2>
+      {rows(difficult)}
+    </>
+  );
+  const quiz = examTest ? (
+    <Questions close={() => test(false)} />
+  ) : (
+    <>
+      <h2>測驗</h2>
+      <p>自由練習不會更動正式複習紀錄。</p>
+      <button className="choice" onClick={() => test(true)}>
+        學測四選一
+        <ChevronRight />
+      </button>
+      {[
+        "英文回想中文",
+        "中文回想英文",
+        "單字拼寫",
+        "例句填空",
+        "易忘加強",
+        "考前總複習",
+      ].map((m) => (
+        <button
+          className="choice"
+          key={m}
+          onClick={() => {
+            const a =
+              m === "考前總複習"
+                ? cram
+                : m === "易忘加強"
+                  ? difficult
+                  : m === "例句填空"
+                    ? blanks
+                    : words;
+            if (!a.length) return alert("目前沒有符合條件的單字");
+            open(
+              a[m === "考前總複習" ? 0 : Math.floor(Math.random() * a.length)],
+              m,
+            );
+          }}
+        >
+          {m}
+          <ChevronRight />
+        </button>
+      ))}
+    </>
+  );
+  return (
+    <main>
+      <header>
+        <button className="brand" onClick={() => navigate(0)}>
+          <BookOpen fill="currentColor" />
+          Lexi
+        </button>
+        <button className="exam" onClick={() => navigate(4)}>
+          <CalendarDays size={16} />
+          {countdown === null
+            ? "設定學測日期"
+            : countdown >= 0
+              ? "距學測 " + countdown + " 天"
+              : "學測已結束"}
+        </button>
+      </header>
+      {active ? (
+        card
+      ) : editing ? (
+        editor
+      ) : detail ? (
+        <section>
+          <div className="between">
+            <button onClick={() => show(undefined)}>‹ 返回</button>
+            <button onClick={() => edit(true)}>編輯</button>
+          </div>
+          <h1>
+            {detail.word} <Sound word={detail.word} />
+          </h1>
+          {definition(detail)}
+        </section>
+      ) : (
+        [
+          <>
+            <div className="between title">
+              <h2>今日學習</h2>
+              <small>{date}</small>
+            </div>
+            {home}
+          </>,
+          library,
+          quiz,
+          stats,
+          settings,
+        ][page]
+      )}
+      {!active && (
+        <nav>
+          <div>
+            {tabs.map((t, i) => {
+              const I = icons[i];
+              return (
+                <button
+                  key={t}
+                  className={i === page ? "selected" : ""}
+                  onClick={() => navigate(i)}
+                >
+                  <I size={23} />
+                  {t}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+    </main>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
