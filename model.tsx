@@ -1,3 +1,4 @@
+import { repository, type Box } from "./privateFeed";
 function stringOrArray(v: unknown): string | string[] {
   return (v ?? []) as string | string[];
 }
@@ -26,6 +27,8 @@ export type Personal = {
   settings: typeof defaults;
 };
 export type Feed = {
+  privateRepo?: boolean;
+  credentialId?: string;
   url: string;
   auto: boolean;
   checked: string;
@@ -51,6 +54,7 @@ export function rawUrl(value: string) {
   const url = new URL(value.trim());
   if (
     url.origin !== "https://raw.githubusercontent.com" ||
+    /github_pat_|ghp_/i.test(value) ||
     url.search ||
     url.hash ||
     url.username ||
@@ -83,12 +87,26 @@ export async function read(): Promise<Data> {
     })),
   };
 }
-export async function write({ words, others, ...p }: Data, edit: boolean) {
+export async function getBox(id: string): Promise<Box | undefined> {
+  return db.get("personal", "auth-" + id);
+}
+export async function write(
+  { words, others, ...p }: Data,
+  edit: boolean,
+  box?: Box,
+) {
   const tx = db.transaction(["lexicon", "personal"], "readwrite"),
     store = tx.objectStore("personal");
   const prev = await store.get("data");
   if ((prev?.revision ?? 0) !== p.revision - 1)
     throw Error("另一個分頁已更新資料，請重新整理。");
+  const kept = new Set([p, ...others].map((d) => d.feed?.credentialId));
+  for (const deck of [prev, ...(prev?.others ?? [])]) {
+    const id = deck?.feed?.credentialId;
+    if (id && !kept.has(id)) await store.delete("auth-" + id);
+  }
+  if (box && p.feed?.credentialId)
+    await store.put(box, "auth-" + p.feed.credentialId);
   if (edit || !prev?.others)
     await tx
       .objectStore("lexicon")
@@ -218,7 +236,14 @@ function validate(x: any): Deck {
     fail();
   const feed = x.feed;
   if (feed) {
-    rawUrl(feed.url);
+    delete feed.credentialId;
+    if (feed.privateRepo === true) {
+      repository(feed.url);
+      feed.auto = false;
+    } else {
+      rawUrl(feed.url);
+      delete feed.privateRepo;
+    }
     if (
       typeof feed.auto !== "boolean" ||
       typeof feed.checked !== "string" ||

@@ -1,3 +1,4 @@
+import type { Box } from "./privateFeed";
 import { markdown } from "./markdown";
 import { Decks, Switch, Sync } from "./Decks";
 import { Questions } from "./Questions";
@@ -125,7 +126,7 @@ function App() {
   const countdown = s.exam
     ? Math.round((Date.parse(s.exam) - Date.parse(today)) / 86400000)
     : null;
-  async function update(p: Partial<Data>) {
+  async function update(p: Partial<Data>, box?: Box) {
     if (lock.current) {
       alert("資料儲存中，請再試一次");
       return false;
@@ -133,7 +134,7 @@ function App() {
     lock.current = true;
     try {
       const n = { ...data, ...p, revision: data.revision + 1 };
-      await write(n, !!p.words);
+      await write(n, !!p.words, box);
       set(n);
       return true;
     } catch (e) {
@@ -218,7 +219,7 @@ function App() {
       if (backup) {
         const n = restore(text);
         if (
-          confirm("還原將取代目前所有資料，確定繼續？") &&
+          confirm("還原將取代所有資料，私人同步須重新授權。確定繼續？") &&
           (await update(n))
         ) {
           restart((x) => x + 1);
@@ -715,7 +716,14 @@ function App() {
         </p>
         <button
           onClick={() =>
-            save("lexi-" + today + ".json", { ...data, version: 2 })
+            save(
+              "lexi-" + today + ".json",
+              JSON.parse(
+                JSON.stringify({ ...data, version: 2 }, (k, v) =>
+                  k === "credentialId" ? undefined : v,
+                ),
+              ),
+            )
           }
         >
           完整備份

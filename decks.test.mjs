@@ -122,6 +122,7 @@ try {
   await click("開始今日複習");
   await click("顯示答案");
   await click("Good");
+  await p.getByText("顯示答案", { exact: true }).waitFor();
   await click("Lexi");
   await p.reload();
   assert.equal((await backup()).logs.length, 2);

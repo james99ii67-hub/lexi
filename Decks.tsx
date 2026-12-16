@@ -1,3 +1,5 @@
+import { repository, seal, unlock, download, type Box } from "./privateFeed";
+import { getBox } from "./model";
 import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
@@ -22,7 +24,7 @@ import extra from "./public/core.json";
 const core: Word[] = [...base, ...extra];
 type Props = {
   data: Data;
-  update: (p: Partial<Data>) => Promise<boolean>;
+  update: (p: Partial<Data>, box?: Box) => Promise<boolean>;
   close: (page: number) => void;
 };
 export function Decks({ data, update, close }: Props) {
@@ -244,6 +246,14 @@ export function Sync({
   paused,
 }: Omit<Props, "close"> & { library: boolean; paused: boolean }) {
   const { feed } = data;
+  const [personal, selectPrivate] = useState(!!feed?.privateRepo);
+  const [remember, keep] = useState(!!feed?.credentialId);
+  const secret = useRef<HTMLInputElement>(null);
+  const owner = location.hostname.endsWith(".github.io")
+    ? location.hostname.split(".")[0]
+    : "";
+  const suggested = owner ? owner + "/lexi-vocabulary" : "";
+
   const [status, msg] = useState(""),
     [busy, setBusy] = useState(false);
   const alive = useRef(true);
@@ -252,7 +262,7 @@ export function Sync({
   latest.current = data;
   const blocked = useRef(paused);
   blocked.current = paused;
-  async function pull(source: Feed) {
+  async function pull(source: Feed, provided = "", persist = false) {
     if (running.current || blocked.current) return;
     const snapshot = latest.current;
     running.current = true;
@@ -261,21 +271,39 @@ export function Sync({
     const ctrl = new AbortController(),
       timer = setTimeout(() => ctrl.abort(), 15000);
     try {
-      const res = await fetch(rawUrl(source.url), {
-        cache: "no-store",
-        credentials: "omit",
-        redirect: "error",
-        referrerPolicy: "no-referrer",
-        signal: ctrl.signal,
-      });
-      if (!res.ok) throw Error("無法下載，請檢查公開網址");
-      const rows = await res.json();
+      let rows, box: Box | undefined;
+      if (source.privateRepo) {
+        const token =
+          provided ||
+          (source.credentialId
+            ? await unlock(source.url, await getBox(source.credentialId))
+            : "");
+        if (!token) throw Error("請輸入 GitHub 唯讀權杖");
+        rows = await download(source.url, token, ctrl.signal);
+        if (provided && persist) {
+          box = await seal(source.url, token);
+          source = { ...source, credentialId: crypto.randomUUID() };
+        }
+      } else {
+        const res = await fetch(rawUrl(source.url), {
+          cache: "no-store",
+          credentials: "omit",
+          redirect: "error",
+          referrerPolicy: "no-referrer",
+          signal: ctrl.signal,
+        });
+        if (!res.ok) throw Error("無法下載，請檢查公開網址");
+        rows = await res.json();
+      }
       if (!alive.current || snapshot !== latest.current || blocked.current) {
         msg("已暫停同步，請稍後重試");
         return;
       }
       const next = integrate(snapshot.words, rows, source);
-      if (await update(next)) msg(next.feed.summary);
+      if (source.privateRepo && !source.auto) {
+        next.feed.credentialId = undefined;
+      }
+      if (await update(next, box)) msg(next.feed.summary);
       else msg("尚未同步，請重試");
     } catch (e) {
       msg("同步失敗，本機資料已保留。" + String(e));
@@ -317,11 +345,18 @@ export function Sync({
             <CloudDownload size={17} />{" "}
             {feed ? "管理同步來源" : "連結 GitHub 單字庫"}
           </summary>
-          <p>
-            只讀取公開
-            JSON，不上傳紀錄。來源移除的單字與本機修改會保留。請勿填入私人連結或
-            Token。
-          </p>
+          <div className="sourceTabs">
+            <button
+              aria-pressed={!personal}
+              onClick={() => selectPrivate(false)}
+            >
+              公開 JSON
+            </button>
+            <button aria-pressed={personal} onClick={() => selectPrivate(true)}>
+              私人儲存庫
+            </button>
+          </div>
+          <p>只下載單字，不上傳紀錄。保留本機修改及來源移除的單字。</p>
           {feed && (
             <p>
               {new Date(feed.checked).toLocaleString("zh-TW", {
@@ -331,40 +366,111 @@ export function Sync({
             </p>
           )}
           <form
-            key={feed?.url || "none"}
+            key={String(personal) + (feed?.url || "none")}
             onSubmit={(e) => {
               e.preventDefault();
               const form = new FormData(e.currentTarget);
               try {
-                const url = rawUrl(String(form.get("url")));
-                pull({
-                  url,
-                  auto: form.has("auto"),
-                  baseline: url === feed?.url ? feed.baseline : {},
-                  checked: "",
-                  summary: "",
-                });
+                const url = personal
+                  ? repository(String(form.get("url")))
+                  : rawUrl(String(form.get("url")));
+                const provided = secret.current?.value.trim() || "";
+                if (secret.current) secret.current.value = "";
+                const existing =
+                  personal && url === feed?.url ? feed.credentialId : undefined;
+                if (personal && !provided && !existing)
+                  throw Error("請輸入 GitHub 唯讀權杖");
+                pull(
+                  {
+                    url,
+                    privateRepo: personal || undefined,
+                    credentialId: provided ? undefined : existing,
+                    auto: personal ? remember : form.has("auto"),
+                    baseline: url === feed?.url ? feed.baseline : {},
+                    checked: "",
+                    summary: "",
+                  },
+                  provided,
+                  remember,
+                );
               } catch (e) {
                 msg(String(e));
               }
             }}
           >
-            <input
-              required
-              type="url"
-              aria-label="GitHub Raw 網址"
-              name="url"
-              defaultValue={feed?.url}
-              placeholder="https://raw.githubusercontent.com/…/words.json"
-            />
-            <label className="flex">
-              <input
-                type="checkbox"
-                name="auto"
-                defaultChecked={feed?.auto ?? true}
-              />
-              開啟這個庫或回到前景時自動同步
-            </label>
+            {personal ? (
+              <div className="privateSource">
+                <label>
+                  GitHub 帳號／儲存庫
+                  <input
+                    name="url"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    required
+                    defaultValue={feed?.privateRepo ? feed.url : suggested}
+                    placeholder="owner/repository"
+                  />
+                </label>
+                <small>讀取 main 分支根目錄的 vocabulary.json</small>
+                <p>
+                  <a
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href="https://github.com/settings/personal-access-tokens/new"
+                  >
+                    建立 Fine-grained 權杖 ↗
+                  </a>
+                  ，只選單字庫，將 Contents 設為
+                  Read-only。請勿提供其他權限或將權杖傳給他人。
+                </p>
+                <label>
+                  唯讀權杖
+                  <input
+                    ref={secret}
+                    type="password"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder={
+                      feed?.credentialId
+                        ? "留空沿用，或貼上新權杖"
+                        : "只在這裡貼上權杖"
+                    }
+                  />
+                </label>
+                <label className="flex">
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={(e) => keep(e.target.checked)}
+                  />
+                  在此裝置記住並自動同步
+                </label>
+                <small>
+                  只在個人裝置勾選。權杖與金鑰存於此瀏覽器，不隨備份匯出。同網域程式可使用這項授權。不勾選只同步一次。
+                </small>
+              </div>
+            ) : (
+              <>
+                {" "}
+                <input
+                  required
+                  type="url"
+                  aria-label="GitHub Raw 網址"
+                  name="url"
+                  defaultValue={feed?.privateRepo ? "" : feed?.url}
+                  placeholder="https://raw.githubusercontent.com/…/words.json"
+                />
+                <label className="flex">
+                  <input
+                    type="checkbox"
+                    name="auto"
+                    defaultChecked={feed?.auto ?? true}
+                  />
+                  開啟這個庫或回到前景時自動同步
+                </label>
+              </>
+            )}
             <button disabled={busy} className="primary">
               儲存並同步
             </button>
@@ -373,8 +479,11 @@ export function Sync({
                 type="button"
                 disabled={busy}
                 onClick={async () => {
-                  if (await update({ feed: undefined }))
-                    msg("已解除連結，單字仍保留");
+                  if (await update({ feed: undefined })) {
+                    keep(false);
+                    if (secret.current) secret.current.value = "";
+                    msg("已解除連結並清除本機授權，單字仍保留");
+                  }
                 }}
               >
                 解除連結

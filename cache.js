@@ -1,4 +1,17 @@
 import fs from "node:fs";
+// Limit the deployed PWA to its static assets and the two GitHub feed origins.
+const policy =
+  "default-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'";
+const html = fs.readFileSync("dist/index.html", "utf8");
+fs.writeFileSync(
+  "dist/index.html",
+  html.replace(
+    '<html lang="zh-Hant-TW">',
+    '<html lang="zh-Hant-TW"><meta http-equiv="Content-Security-Policy" content="' +
+      policy +
+      '">',
+  ),
+);
 const urls = [
   "./",
   ...fs

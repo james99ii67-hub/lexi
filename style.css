@@ -597,3 +597,38 @@ blockquote {
 .hero h1 {
   font-size: clamp(28px, 7vw, 48px);
 }
+.sourceTabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 4px;
+}
+.sourceTabs button {
+  flex: 1;
+  font-size: 14px;
+  padding: 6px;
+  color: var(--gray);
+}
+.sourceTabs [aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--purple);
+  box-shadow: 0 1px 6px #2723501a;
+}
+.privateSource {
+  font-size: 14px;
+  line-height: 1.6;
+  padding-bottom: 16px;
+}
+.privateSource a {
+  color: var(--purple);
+}
+.privateSource input[type="password"],
+.privateSource input[name="url"] {
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+.privateSource small {
+  font-size: 13px;
+  display: block;
+}

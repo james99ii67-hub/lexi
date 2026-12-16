@@ -92,6 +92,7 @@ try {
   await click("開始今日複習");
   await click("顯示答案");
   await click("Good");
+  await p.getByText("顯示答案", { exact: true }).waitFor();
   await p.reload();
   await p.locator(".hero").waitFor();
   assert.equal(await p.locator(".metrics b").last().innerText(), "5");
