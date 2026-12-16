@@ -1,5 +1,15 @@
 # Lexi 學測英文複習
 
+## 2.0 單字庫管理
+
+首次開啟可選空白庫或 Lexi 自編的學測核心 70 字（22 個示範字加 48 個主題字，並非大考中心官方清單）。已有資料的使用者可在「管理單字庫」建立另一個庫。舊庫會保留原進度。點頂部的庫名切換，首頁任務、統計和個人卡片只計算目前的庫。新庫會沿用建立當下的設定，之後各庫分別調整。
+
+每位使用者都能在自己的裝置匯入 JSON、CSV 或 Markdown。Markdown 請參考 public/example.md，支援每列一個單字或片語的表格，舊測驗次數與熟練度不匯入。未辨識的欄位會略過，請保留原始檔。不同裝置或瀏覽器設定檔各自保存。共用同一瀏覽器設定檔的人能讀取所有詞庫。
+
+要追蹤共用 JSON，請先建立空白庫，進入「單字庫 → 連結 GitHub 單字庫」，填入公開的 https://raw.githubusercontent.com/OWNER/REPO/main/path/words.json ，勾選自動同步後按「儲存並同步」。網址請指向分支，避免固定至某一個 commit。公開檔案任何人均可存取，請勿放入個人資料或測驗紀錄。
+
+開啟或切換到這個庫、網路恢復、回到前景時會檢查更新。複習或編輯時暫停。GitHub 快取可能使更新稍有延遲。首次同名不同內容保留本機版本。之後只更新上次同步後未在本機修改的詞條，來源刪除的字保留。若要採用來源內容，可下載 JSON 在本機手動匯入覆蓋。解除連結不會移除單字。網站不會寫回 GitHub，也無法直接讀取 ChatGPT Library。
+
 ## 每天使用
 
 首次連網開啟，設定學測日期，再按「開始今日複習」。先試著回想，再按空白鍵看答案。按 1 完全忘記、2 勉強想起、3 正確想起、4 非常熟悉。短期學習卡片會在幾分鐘後重新出現。記憶參數由 ts-fsrs 計算。首頁以每張 15 秒粗估，完成數是臺北當日已評分的不重複單字數。若同一張卡再度到期，會同時列入已完成與待複習。統計的每日次數則計入每次評分，成功率排除首次學習，Hard 以上為成功。
@@ -20,7 +30,7 @@ iPhone 建議用 Safari 在正式 HTTPS 網址選「分享 → 加入主畫面�
 
 ## 資料與限制
 
-- public/format.txt 是共用單字規範，public/example.json、public/example.csv 可直接匯入。預載 22 字。已開始學習的裝置請用匯入或公開 GitHub Raw JSON 手動合併，重新部署不會覆蓋本機資料。這是單向下載，未提供背景雙向同步。
-- model.tsx 以 IndexedDB v1 的 lexicon 和 personal 分開存單字、個人資料。每次評分原子寫入卡片及歷史，以 revision 偵測分頁衝突。備份版本 1 還原時重建日期物件，拒絕未知版本。目前只有第一版結構。時區固定 UTC+8，依實際到期時刻選卡，每五秒與回到前景時更新。
+- public/format.txt 是共用單字規範，public/example.json、public/example.csv 可直接匯入。支援手動匯入或公開 GitHub Raw JSON 自動合併，重新部署不會覆蓋本機資料。這是單向下載，未提供背景雙向同步。
+- model.tsx 以 IndexedDB v1 的 lexicon 和 personal 分開存單字、個人資料。每次評分原子寫入卡片及歷史，以 revision 偵測分頁衝突。完整備份 v2 會包含所有庫和連結。還原支援 v1 與 v2，會取代目前所有庫。舊版資料首次寫入自動轉換。時區固定 UTC+8，依實際到期時刻選卡，每五秒與回到前景時更新。
 - app.tsx 以 ts-fsrs 5.2.3 repeat 預覽、next 寫入，停用隨機間隔擾動，預設保留率 90%。retrievability 即時計算。一般練習不寫入正式歷史。考前模式以學測當天臺北上午八點估算回想率，由低至高排列已學卡，再帶入新字。未設定日期或已過期則以當下估算。Questions.tsx 是八道原創練習題，錯題限當輪重練。無付費 AI、帳號或跨裝置雲端同步。
 - 研究參考 https://github.com/ankitects/anki 的 rslib/src/scheduler/states/review.rs （AGPL-3.0-or-later），以及 https://github.com/open-spaced-repetition/fsrs4anki 的 fsrs4anki_scheduler.js （MIT）。僅研究評分及狀態，沒有移植兩者程式。實際排程函式庫 https://github.com/open-spaced-repetition/ts-fsrs （MIT），版本由 package-lock.json 鎖定。相依授權見 public/NOTICE.txt。

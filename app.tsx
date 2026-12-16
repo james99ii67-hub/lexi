@@ -1,3 +1,5 @@
+import { markdown } from "./markdown";
+import { Decks, Switch, Sync } from "./Decks";
 import { Questions } from "./Questions";
 import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -72,6 +74,8 @@ function Sound({ word }: { word: string }) {
   );
 }
 function App() {
+  const [manager, manage] = useState(false);
+  const [epoch, restart] = useState(0);
   const [examTest, test] = useState(false);
   const [data, set] = useState(initial),
     [page, go] = useState(0),
@@ -122,7 +126,10 @@ function App() {
     ? Math.round((Date.parse(s.exam) - Date.parse(today)) / 86400000)
     : null;
   async function update(p: Partial<Data>) {
-    if (lock.current) return false;
+    if (lock.current) {
+      alert("資料儲存中，請再試一次");
+      return false;
+    }
     lock.current = true;
     try {
       const n = { ...data, ...p, revision: data.revision + 1 };
@@ -206,14 +213,21 @@ function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  async function load(text: string, csv = false, backup = false) {
+  async function load(text: string, fileName: string, backup = false) {
     try {
       if (backup) {
         const n = restore(text);
-        if (confirm("還原將取代目前所有資料，確定繼續？") && (await update(n)))
+        if (
+          confirm("還原將取代目前所有資料，確定繼續？") &&
+          (await update(n))
+        ) {
+          restart((x) => x + 1);
           navigate(0);
+        }
       } else {
-        const rows = parse(text, csv),
+        const rows = /\.md$/i.test(fileName)
+            ? markdown(text)
+            : parse(text, /\.csv$/i.test(fileName)),
           merged = merge(words, rows);
         if (
           confirm(
@@ -242,11 +256,11 @@ function App() {
         <input
           hidden
           type="file"
-          accept={backup ? ".json" : ".csv,.json"}
+          accept={backup ? ".json" : ".csv,.json,.md"}
           onChange={async (e) => {
             const f = e.target.files?.[0];
             e.target.value = "";
-            if (f) await load(await f.text(), /\.csv$/i.test(f.name), backup);
+            if (f) await load(await f.text(), f.name, backup);
           }}
         />
       </label>
@@ -466,8 +480,10 @@ function App() {
             <>
               {total} <em>個單字</em>
             </>
-          ) : (
+          ) : words.length ? (
             "目前已完成"
+          ) : (
+            "尚無單字"
           )}
         </h1>
         <div className="estimate">
@@ -476,13 +492,17 @@ function App() {
             ? "預估 " + Math.ceil(total / 4) + " 分鐘"
             : learned.length
               ? "下次複習 " + fmt(cards[learned[0].id].due)
-              : "可調整每日新單字上限"}
+              : words.length
+                ? "可調整每日新單字上限"
+                : "新增或匯入第一個單字"}
         </div>
         <button
           className="primary"
-          onClick={() => (total ? open(queue[0]) : navigate(2))}
+          onClick={() =>
+            total ? open(queue[0]) : navigate(words.length ? 2 : 1)
+          }
         >
-          {total ? "開始今日複習" : "自由練習"}
+          {total ? "開始今日複習" : words.length ? "自由練習" : "前往匯入單字"}
           <ArrowRight size={20} />
         </button>
       </div>
@@ -532,6 +552,12 @@ function App() {
           ))}
         </select>
       </div>
+      {!words.length && (
+        <p>
+          可匯入 JSON、CSV 或 Markdown 表格，每列一個單字。舊測驗分數不會轉換成
+          FSRS 紀錄。
+        </p>
+      )}
       {rows(
         words.filter(
           (w) =>
@@ -548,36 +574,6 @@ function App() {
         <button onClick={() => save("vocabulary.csv", words, true)}>
           匯出 CSV
         </button>
-        <details>
-          <summary>從 GitHub 公開單字庫合併</summary>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              try {
-                const url = new URL(
-                  String(new FormData(e.currentTarget).get("url")),
-                );
-                if (
-                  url.origin !== "https://raw.githubusercontent.com" ||
-                  url.search
-                )
-                  throw Error("請使用公開的 GitHub Raw 網址");
-                const r = await fetch(url, { credentials: "omit" });
-                if (!r.ok) throw Error("下載失敗");
-                await load(await r.text());
-              } catch (e) {
-                alert(String(e));
-              }
-            }}
-          >
-            <input
-              required
-              name="url"
-              placeholder="https://raw.githubusercontent.com/…/vocabulary.json"
-            />
-            <button>下載並合併</button>
-          </form>
-        </details>
       </section>
     </>
   );
@@ -714,10 +710,12 @@ function App() {
       </section>
       <section>
         <h3>本機資料</h3>
-        <p>資料僅存於此瀏覽器，換裝置或清除資料前請先備份。</p>
+        <p>
+          完整備份包含所有單字庫、同步設定與學習紀錄。資料僅存於此瀏覽器，換裝置或清除資料前請先備份。
+        </p>
         <button
           onClick={() =>
-            save("lexi-" + today + ".json", { ...data, version: 1 })
+            save("lexi-" + today + ".json", { ...data, version: 2 })
           }
         >
           完整備份
@@ -835,6 +833,22 @@ function App() {
       ))}
     </>
   );
+  if (manager || !data.revision)
+    return (
+      <main>
+        <Decks
+          data={data}
+          update={update}
+          close={(i) => {
+            filter("");
+            search("");
+            manage(false);
+            navigate(i);
+          }}
+        />
+        {!data.revision && upload(true)}
+      </main>
+    );
   return (
     <main>
       <header>
@@ -851,6 +865,19 @@ function App() {
               : "學測已結束"}
         </button>
       </header>
+      {!active && !detail && !editing && !examTest && (
+        <div className="between deckbar">
+          <Switch data={data} open={() => manage(true)} />
+          <button onClick={() => manage(true)}>管理單字庫</button>
+        </div>
+      )}
+      <Sync
+        key={epoch + "-" + data.name}
+        data={data}
+        update={update}
+        library={page === 1}
+        paused={!!active || !!detail || editing || examTest}
+      />
       {active ? (
         card
       ) : editing ? (

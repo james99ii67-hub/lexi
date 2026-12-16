@@ -25,7 +25,41 @@ export type Personal = {
   logs: { id: string; log: ReviewLog }[];
   settings: typeof defaults;
 };
-export type Data = Personal & { words: Word[]; revision: number };
+export type Feed = {
+  url: string;
+  auto: boolean;
+  checked: string;
+  summary: string;
+  baseline: Record<string, string>;
+};
+export type Deck = Personal & { name: string; words: Word[]; feed?: Feed };
+export type Data = Deck & { revision: number; others: Deck[] };
+export function empty(name: string, words: Word[] = []): Deck {
+  return {
+    name,
+    words,
+    cards: {},
+    logs: [],
+    feed: undefined,
+    settings: { ...defaults },
+  };
+}
+export function current({ revision, others, ...deck }: Data): Deck {
+  return deck;
+}
+export function rawUrl(value: string) {
+  const url = new URL(value.trim());
+  if (
+    url.origin !== "https://raw.githubusercontent.com" ||
+    url.search ||
+    url.hash ||
+    url.username ||
+    url.password ||
+    !/^\/[^/]+\/[^/]+\/[^/]+\/.+\.json$/i.test(url.pathname)
+  )
+    throw Error("請使用公開的 GitHub Raw JSON 網址，不含權杖或查詢參數");
+  return url.href;
+}
 const db = await openDB("lexi", 1, {
   upgrade(d) {
     d.createObjectStore("lexicon");
@@ -38,24 +72,31 @@ export async function read(): Promise<Data> {
     tx.objectStore("lexicon").get("words"),
     tx.objectStore("personal").get("data"),
   ]);
-  return p
-    ? { ...p, words }
-    : {
-        revision: 0,
-        words: await (await fetch("./vocabulary.json")).json(),
-        cards: {},
-        logs: [],
-        settings: defaults,
-      };
+  if (!p) return { ...empty("我的單字庫"), revision: 0, others: [] };
+  if (!p.others) return { ...p, words, name: "我的單字庫", others: [] };
+  return {
+    ...p,
+    words: words.active,
+    others: p.others.map((d: Deck, i: number) => ({
+      ...d,
+      words: words.rest[i],
+    })),
+  };
 }
-export async function write({ words, ...p }: Data, edit: boolean) {
+export async function write({ words, others, ...p }: Data, edit: boolean) {
   const tx = db.transaction(["lexicon", "personal"], "readwrite"),
     store = tx.objectStore("personal");
   const prev = await store.get("data");
   if ((prev?.revision ?? 0) !== p.revision - 1)
     throw Error("另一個分頁已更新資料，請重新整理。");
-  if (edit || !prev) await tx.objectStore("lexicon").put(words, "words");
-  await store.put(p, "data");
+  if (edit || !prev?.others)
+    await tx
+      .objectStore("lexicon")
+      .put({ active: words, rest: others.map((d) => d.words) }, "words");
+  await store.put(
+    { ...p, others: others.map(({ words, ...rest }) => rest) },
+    "data",
+  );
   await tx.done;
 }
 export const day = (d: Date) =>
@@ -75,12 +116,14 @@ export function parse(raw: string, csv: boolean) {
 export function merge(old: Word[], rows: any[]): Word[] {
   if (!Array.isArray(rows) || !rows.length) throw Error("需要非空白單字陣列");
   const out = old.slice();
+  const names = new Map(old.map((w, i) => [w.word.toLowerCase(), i]));
+  const ids = new Map(old.map((w, i) => [w.id, i]));
   for (const row of rows) {
     const word = row.word?.trim(),
       now = new Date().toISOString();
     if (!word || !row.meaning?.trim()) throw Error("缺少 word 或 meaning");
-    const i = out.findIndex((w) => w.word.toLowerCase() === word.toLowerCase()),
-      j = out.findIndex((w) => w.id === row.id);
+    const i = names.get(word.toLowerCase()) ?? -1,
+      j = ids.get(row.id) ?? -1;
     if (j >= 0 && i !== j) throw Error("ID 與單字衝突：" + word);
     const prev = i >= 0 ? out[i] : undefined,
       id = prev?.id || row.id || crypto.randomUUID();
@@ -113,23 +156,22 @@ export function merge(old: Word[], rows: any[]): Word[] {
       "updatedAt",
     ] as const)
       if (typeof w[k] !== "string") throw Error(k + " 格式錯誤");
-    if (i < 0) out.push(w);
-    else out[i] = w;
+    if (i < 0) {
+      names.set(word.toLowerCase(), out.length);
+      ids.set(id, out.length);
+      out.push(w);
+    } else out[i] = w;
   }
   return out;
 }
-export function restore(s: string): Data {
-  const x = JSON.parse(s, (key, v) =>
-    ["last_review", "due", "review"].includes(key) && typeof v === "string"
-      ? new Date(v)
-      : v,
-  );
+function validate(x: any): Deck {
   const fail = () => {
-    throw Error("無效的 Lexi v1 備份");
+    throw Error("無效的 Lexi 備份");
   };
-  if (x.version !== 1 || !Array.isArray(x.logs) || !x.cards || !x.settings)
+  if (!x.name?.trim() || !Array.isArray(x.logs) || !x.cards || !x.settings)
     fail();
-  const words = merge([], x.words),
+  const words =
+      Array.isArray(x.words) && !x.words.length ? [] : merge([], x.words),
     ids = new Set(words.map((w) => w.id));
   if (
     words.length !== x.words.length ||
@@ -174,7 +216,46 @@ export function restore(s: string): Data {
     !["自動", "淺色", "深色"].includes(theme)
   )
     fail();
-  return { ...x, words };
+  const feed = x.feed;
+  if (feed) {
+    rawUrl(feed.url);
+    if (
+      typeof feed.auto !== "boolean" ||
+      typeof feed.checked !== "string" ||
+      typeof feed.summary !== "string" ||
+      !feed.baseline ||
+      typeof feed.baseline !== "object"
+    )
+      fail();
+  }
+  return {
+    name: x.name,
+    words,
+    cards: x.cards,
+    logs: x.logs,
+    settings: x.settings,
+    feed,
+  };
+}
+export function restore(s: string): Data {
+  const x = JSON.parse(s, (key, v) =>
+    ["last_review", "due", "review"].includes(key) && typeof v === "string"
+      ? new Date(v)
+      : v,
+  );
+
+  if (x.version === 1)
+    return {
+      ...validate({ ...x, name: "我的單字庫", feed: undefined }),
+      revision: 0,
+      others: [],
+    };
+  if (x.version !== 2 || !Array.isArray(x.others))
+    throw Error("不支援的備份版本");
+  const decks = [x, ...x.others].map(validate);
+  if (new Set(decks.map((d) => d.name)).size !== decks.length)
+    throw Error("單字庫名稱重複");
+  return { ...decks[0], revision: 0, others: decks.slice(1) };
 }
 export function save(name: string, data: any, csv = false) {
   const body = csv

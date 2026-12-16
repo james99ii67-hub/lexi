@@ -520,3 +520,80 @@ blockquote {
     animation: none !important;
   }
 }
+.manager {
+  max-width: 580px;
+  margin: 0 auto;
+  padding-top: 32px;
+}
+.manager h2 {
+  font-size: 26px;
+}
+.manager p,
+.sync p {
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--gray);
+}
+.manager .choice {
+  gap: 16px;
+  text-align: left;
+  color: var(--ink);
+  padding: 20px;
+}
+.manager .choice[aria-pressed="true"] {
+  border-color: var(--purple);
+  background: var(--soft);
+}
+.manager svg,
+.deckbar svg {
+  flex-shrink: 0;
+  color: var(--purple);
+}
+.manager span {
+  flex: 1;
+}
+.manager small {
+  display: block;
+  margin-top: 6px;
+  font-weight: 400;
+}
+.deckbar {
+  margin-bottom: 8px;
+}
+.deckbar .switch {
+  background: var(--soft);
+  min-width: 0;
+  max-width: 65%;
+}
+.switch span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sync {
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 0 16px 4px;
+}
+.sync summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.sync input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  margin: 12px 0;
+  accent-color: var(--purple);
+}
+.sync label {
+  font-size: 14px;
+}
+.syncStatus {
+  display: block;
+  padding: 4px 0 10px;
+}
+.hero h1 {
+  font-size: clamp(28px, 7vw, 48px);
+}

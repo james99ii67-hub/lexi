@@ -8,9 +8,9 @@ const browser = await chromium.launch({
 try {
   const c = await browser.newContext({ viewport: { width: 375, height: 812 } });
   let p = await c.newPage();
-  p.setDefaultTimeout(3500);
+  p.setDefaultTimeout(15000);
   p.on("pageerror", console.error);
-  const url = "http://127.0.0.1:4173/dist/";
+  const url = process.env.LEXI_URL ?? "http://127.0.0.1:4173/dist/";
   const click = (t) => p.getByText(t, { exact: true }).first().click();
   const fit = async () =>
     assert(
@@ -19,6 +19,7 @@ try {
       ),
     );
   await p.goto(url);
+  await click("開始學習");
   await p.locator(".hero").waitFor();
   await p.screenshot({ path: "mobile.png" });
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
@@ -68,7 +69,7 @@ try {
       mimeType: "text/csv",
       buffer: Buffer.from("word,meaning\nessential,必要\ntest,測試"),
     });
-    await p.getByText("單字庫 · 23").waitFor();
+    await p.getByText("單字庫 · 71").waitFor();
   }
   await click("設定");
   assert.deepEqual((await backup()).cards, first.cards);

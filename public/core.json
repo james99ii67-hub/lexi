@@ -1,0 +1,1106 @@
+[
+  {
+    "id": "core-conserve",
+    "word": "conserve",
+    "pos": "v.",
+    "meaning": "節約、保育",
+    "example": "Taking shorter showers helps conserve water.",
+    "translation": "縮短淋浴時間有助於節水。",
+    "collocations": [
+      "conserve energy"
+    ],
+    "synonyms": [
+      "save"
+    ],
+    "confusions": [
+      "preserve"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "環境與科學"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-sustainable",
+    "word": "sustainable",
+    "pos": "adj.",
+    "meaning": "可永續的",
+    "example": "Cycling is a sustainable way to travel short distances.",
+    "translation": "騎自行車是永續的短程交通方式。",
+    "collocations": [
+      "sustainable development"
+    ],
+    "synonyms": [
+      "viable"
+    ],
+    "confusions": [
+      "sustained"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "環境與科學"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-habitat",
+    "word": "habitat",
+    "pos": "n.",
+    "meaning": "棲地",
+    "example": "The wetland provides a habitat for rare birds.",
+    "translation": "這片溼地提供珍稀鳥類棲息地。",
+    "collocations": [
+      "natural habitat"
+    ],
+    "synonyms": [
+      "home"
+    ],
+    "confusions": [
+      "habit"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "環境與科學"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-threaten",
+    "word": "threaten",
+    "pos": "v.",
+    "meaning": "威脅",
+    "example": "Rising sea levels threaten coastal villages.",
+    "translation": "海平面上升威脅沿海村落。",
+    "collocations": [
+      "threaten survival"
+    ],
+    "synonyms": [
+      "endanger"
+    ],
+    "confusions": [
+      "threat"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "環境與科學"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-species",
+    "word": "species",
+    "pos": "n.",
+    "meaning": "物種",
+    "example": "Several species of frogs live in this pond.",
+    "translation": "這個池塘裡住著好幾種青蛙。",
+    "collocations": [
+      "endangered species"
+    ],
+    "synonyms": [
+      "kind"
+    ],
+    "confusions": [
+      "specific"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "環境與科學"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-emission",
+    "word": "emission",
+    "pos": "n.",
+    "meaning": "排放、排放物",
+    "example": "The city set a strict emission limit for buses.",
+    "translation": "市政府為公車訂定嚴格的排放上限。",
+    "collocations": [
+      "carbon emission"
+    ],
+    "synonyms": [
+      "release"
+    ],
+    "confusions": [
+      "mission"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "環境與科學"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-consume",
+    "word": "consume",
+    "pos": "v.",
+    "meaning": "消耗、食用",
+    "example": "Older refrigerators often consume more electricity.",
+    "translation": "舊冰箱通常比較耗電。",
+    "collocations": [
+      "consume energy"
+    ],
+    "synonyms": [
+      "use up"
+    ],
+    "confusions": [
+      "consumer"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "環境與科學"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-efficient",
+    "word": "efficient",
+    "pos": "adj.",
+    "meaning": "有效率的",
+    "example": "The new engine is more efficient and uses less fuel.",
+    "translation": "新引擎效率更高，也更省油。",
+    "collocations": [
+      "energy efficient"
+    ],
+    "synonyms": [
+      "productive"
+    ],
+    "confusions": [
+      "effective"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "環境與科學"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-observe",
+    "word": "observe",
+    "pos": "v.",
+    "meaning": "觀察、遵守",
+    "example": "Visitors can observe the turtles from a distance.",
+    "translation": "遊客可從遠處觀察海龜。",
+    "collocations": [
+      "observe a rule"
+    ],
+    "synonyms": [
+      "watch"
+    ],
+    "confusions": [
+      "reserve"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "環境與科學"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-detect",
+    "word": "detect",
+    "pos": "v.",
+    "meaning": "偵測、察覺",
+    "example": "These sensors detect tiny changes in temperature.",
+    "translation": "這些感測器能偵測微小的溫度變化。",
+    "collocations": [
+      "detect a change"
+    ],
+    "synonyms": [
+      "discover"
+    ],
+    "confusions": [
+      "defect"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "環境與科學"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-expose",
+    "word": "expose",
+    "pos": "v.",
+    "meaning": "使接觸、揭露",
+    "example": "Do not expose the film to light.",
+    "translation": "請勿讓底片曝光。",
+    "collocations": [
+      "expose A to B"
+    ],
+    "synonyms": [
+      "reveal"
+    ],
+    "confusions": [
+      "impose"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "環境與科學"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-recover",
+    "word": "recover",
+    "pos": "v.",
+    "meaning": "恢復、找回",
+    "example": "It may take years for the forest to recover from the fire.",
+    "translation": "森林可能要花好幾年才能從火災中復原。",
+    "collocations": [
+      "recover from"
+    ],
+    "synonyms": [
+      "regain"
+    ],
+    "confusions": [
+      "discover"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "環境與科學"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-analyze",
+    "word": "analyze",
+    "pos": "v.",
+    "meaning": "分析",
+    "example": "We need to analyze the survey results before drawing conclusions.",
+    "translation": "我們需要先分析問卷結果再下結論。",
+    "collocations": [
+      "analyze data"
+    ],
+    "synonyms": [
+      "examine"
+    ],
+    "confusions": [
+      "analysis"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "學習與思考"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-assume",
+    "word": "assume",
+    "pos": "v.",
+    "meaning": "假設、承擔",
+    "example": "Never assume that everyone shares your opinion.",
+    "translation": "別假定每個人都同意你的看法。",
+    "collocations": [
+      "assume responsibility"
+    ],
+    "synonyms": [
+      "suppose"
+    ],
+    "confusions": [
+      "consume"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "學習與思考"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-assess",
+    "word": "assess",
+    "pos": "v.",
+    "meaning": "評估",
+    "example": "Teachers use short quizzes to assess our progress.",
+    "translation": "老師用小考評估我們的進步。",
+    "collocations": [
+      "assess the risk"
+    ],
+    "synonyms": [
+      "evaluate"
+    ],
+    "confusions": [
+      "access"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "學習與思考"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-indicate",
+    "word": "indicate",
+    "pos": "v.",
+    "meaning": "顯示、指出",
+    "example": "Dark clouds often indicate that rain is on the way.",
+    "translation": "烏雲常預示即將下雨。",
+    "collocations": [
+      "indicate a trend"
+    ],
+    "synonyms": [
+      "suggest"
+    ],
+    "confusions": [
+      "illustrate"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "學習與思考"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-interpret",
+    "word": "interpret",
+    "pos": "v.",
+    "meaning": "詮釋、口譯",
+    "example": "Readers may interpret the ending in different ways.",
+    "translation": "讀者可能以不同方式解讀結局。",
+    "collocations": [
+      "interpret a poem"
+    ],
+    "synonyms": [
+      "explain"
+    ],
+    "confusions": [
+      "interrupt"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "學習與思考"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-distinguish",
+    "word": "distinguish",
+    "pos": "v.",
+    "meaning": "區分",
+    "example": "Can you distinguish fact from opinion?",
+    "translation": "你能分辨事實與意見嗎？",
+    "collocations": [
+      "distinguish A from B"
+    ],
+    "synonyms": [
+      "differentiate"
+    ],
+    "confusions": [
+      "extinguish"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "學習與思考"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-acquire",
+    "word": "acquire",
+    "pos": "v.",
+    "meaning": "習得、取得",
+    "example": "Children acquire language through interaction.",
+    "translation": "孩子透過互動習得語言。",
+    "collocations": [
+      "acquire a skill"
+    ],
+    "synonyms": [
+      "gain"
+    ],
+    "confusions": [
+      "require"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "學習與思考"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-concentrate",
+    "word": "concentrate",
+    "pos": "v.",
+    "meaning": "專心、集中",
+    "example": "It is hard to concentrate on homework in a noisy room.",
+    "translation": "在吵雜的房間裡很難專心寫作業。",
+    "collocations": [
+      "concentrate on"
+    ],
+    "synonyms": [
+      "focus"
+    ],
+    "confusions": [
+      "concentration"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "學習與思考"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-retain",
+    "word": "retain",
+    "pos": "v.",
+    "meaning": "保留、記住",
+    "example": "Frequent practice helps learners retain new words.",
+    "translation": "經常練習有助於學習者記住新單字。",
+    "collocations": [
+      "retain information"
+    ],
+    "synonyms": [
+      "keep"
+    ],
+    "confusions": [
+      "obtain"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "學習與思考"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-demonstrate",
+    "word": "demonstrate",
+    "pos": "v.",
+    "meaning": "示範、證明",
+    "example": "The instructor will demonstrate how to use the microscope.",
+    "translation": "老師會示範如何使用顯微鏡。",
+    "collocations": [
+      "demonstrate a technique"
+    ],
+    "synonyms": [
+      "show"
+    ],
+    "confusions": [
+      "illustrate"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "學習與思考"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-instill",
+    "word": "instill",
+    "pos": "v.",
+    "meaning": "逐漸灌輸、培養",
+    "example": "Great mentors instill confidence in their students.",
+    "translation": "優秀的導師會培養學生的自信。",
+    "collocations": [
+      "instill confidence in"
+    ],
+    "synonyms": [
+      "foster"
+    ],
+    "confusions": [
+      "install"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "學習與思考"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-curiosity",
+    "word": "curiosity",
+    "pos": "n.",
+    "meaning": "好奇心",
+    "example": "The strange sound aroused my curiosity.",
+    "translation": "奇怪的聲響引起我的好奇心。",
+    "collocations": [
+      "out of curiosity"
+    ],
+    "synonyms": [
+      "interest"
+    ],
+    "confusions": [
+      "curious"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "學習與思考"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-reluctant",
+    "word": "reluctant",
+    "pos": "adj.",
+    "meaning": "不情願的",
+    "example": "He was reluctant to speak in front of strangers.",
+    "translation": "他不太願意在陌生人面前說話。",
+    "collocations": [
+      "be reluctant to"
+    ],
+    "synonyms": [
+      "unwilling"
+    ],
+    "confusions": [
+      "hesitant"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "人際與社會"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-persuade",
+    "word": "persuade",
+    "pos": "v.",
+    "meaning": "說服",
+    "example": "How did you persuade her to join the team?",
+    "translation": "你怎麼說服她加入隊伍的？",
+    "collocations": [
+      "persuade someone to"
+    ],
+    "synonyms": [
+      "convince"
+    ],
+    "confusions": [
+      "pursue"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "人際與社會"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-encourage",
+    "word": "encourage",
+    "pos": "v.",
+    "meaning": "鼓勵、促進",
+    "example": "Our coaches encourage us to learn from mistakes.",
+    "translation": "教練鼓勵我們從錯誤中學習。",
+    "collocations": [
+      "encourage participation"
+    ],
+    "synonyms": [
+      "motivate"
+    ],
+    "confusions": [
+      "discourage"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "人際與社會"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-contribute",
+    "word": "contribute",
+    "pos": "v.",
+    "meaning": "貢獻、促成",
+    "example": "Many factors contribute to air pollution.",
+    "translation": "許多因素造成空氣污染。",
+    "collocations": [
+      "contribute to"
+    ],
+    "synonyms": [
+      "add to"
+    ],
+    "confusions": [
+      "distribute"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "人際與社會"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-participate",
+    "word": "participate",
+    "pos": "v.",
+    "meaning": "參與",
+    "example": "Everyone is welcome to participate in the discussion.",
+    "translation": "歡迎大家參與討論。",
+    "collocations": [
+      "participate in"
+    ],
+    "synonyms": [
+      "take part in"
+    ],
+    "confusions": [
+      "anticipate"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "人際與社會"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-cooperate",
+    "word": "cooperate",
+    "pos": "v.",
+    "meaning": "合作",
+    "example": "The two schools will cooperate on a recycling project.",
+    "translation": "兩校將合作推動回收計畫。",
+    "collocations": [
+      "cooperate with"
+    ],
+    "synonyms": [
+      "collaborate"
+    ],
+    "confusions": [
+      "operate"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "人際與社會"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-volunteer",
+    "word": "volunteer",
+    "pos": "n. / v.",
+    "meaning": "志工；自願",
+    "example": "I volunteer at the animal shelter on weekends.",
+    "translation": "我週末在動物收容所當志工。",
+    "collocations": [
+      "volunteer to help"
+    ],
+    "synonyms": [
+      "offer"
+    ],
+    "confusions": [
+      "voluntary"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "人際與社會"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-respect",
+    "word": "respect",
+    "pos": "n. / v.",
+    "meaning": "尊重；方面",
+    "example": "We should respect different points of view.",
+    "translation": "我們應尊重不同觀點。",
+    "collocations": [
+      "show respect for"
+    ],
+    "synonyms": [
+      "honor"
+    ],
+    "confusions": [
+      "expect"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "人際與社會"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-conflict",
+    "word": "conflict",
+    "pos": "n. / v.",
+    "meaning": "衝突、牴觸",
+    "example": "The two sides met to resolve the conflict.",
+    "translation": "雙方會面以化解衝突。",
+    "collocations": [
+      "resolve a conflict"
+    ],
+    "synonyms": [
+      "dispute"
+    ],
+    "confusions": [
+      "contrast"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "人際與社會"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-obstacle",
+    "word": "obstacle",
+    "pos": "n.",
+    "meaning": "障礙",
+    "example": "High costs remain a major obstacle to change.",
+    "translation": "高成本仍是推動改變的一大障礙。",
+    "collocations": [
+      "overcome an obstacle"
+    ],
+    "synonyms": [
+      "barrier"
+    ],
+    "confusions": [
+      "object"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "人際與社會"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-responsibility",
+    "word": "responsibility",
+    "pos": "n.",
+    "meaning": "責任",
+    "example": "We all share responsibility for keeping the classroom clean.",
+    "translation": "維護教室整潔是大家共同的責任。",
+    "collocations": [
+      "take responsibility for"
+    ],
+    "synonyms": [
+      "duty"
+    ],
+    "confusions": [
+      "response"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "人際與社會"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-diverse",
+    "word": "diverse",
+    "pos": "adj.",
+    "meaning": "多元的",
+    "example": "The festival attracts people from diverse backgrounds.",
+    "translation": "這個節慶吸引不同背景的人。",
+    "collocations": [
+      "diverse cultures"
+    ],
+    "synonyms": [
+      "varied"
+    ],
+    "confusions": [
+      "different"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "人際與社會"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-alternative",
+    "word": "alternative",
+    "pos": "n. / adj.",
+    "meaning": "替代方案；可供選擇的",
+    "example": "The train is a convenient alternative to driving.",
+    "translation": "搭火車是開車以外的便利選擇。",
+    "collocations": [
+      "an alternative to"
+    ],
+    "synonyms": [
+      "option"
+    ],
+    "confusions": [
+      "alternate"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "日常與決策"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-afford",
+    "word": "afford",
+    "pos": "v.",
+    "meaning": "負擔得起",
+    "example": "Few students can afford to rent an apartment alone.",
+    "translation": "很少學生負擔得起獨自租屋的費用。",
+    "collocations": [
+      "afford to buy"
+    ],
+    "synonyms": [
+      "manage to pay for"
+    ],
+    "confusions": [
+      "effort"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "日常與決策"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-budget",
+    "word": "budget",
+    "pos": "n.",
+    "meaning": "預算",
+    "example": "We planned the trip on a limited budget.",
+    "translation": "我們以有限的預算規劃旅行。",
+    "collocations": [
+      "within budget"
+    ],
+    "synonyms": [
+      "spending plan"
+    ],
+    "confusions": [
+      "expense"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "日常與決策"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-expense",
+    "word": "expense",
+    "pos": "n.",
+    "meaning": "費用、開支",
+    "example": "Rent is my biggest monthly expense.",
+    "translation": "房租是我每月最大的開銷。",
+    "collocations": [
+      "living expenses"
+    ],
+    "synonyms": [
+      "cost"
+    ],
+    "confusions": [
+      "expensive"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "日常與決策"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-purchase",
+    "word": "purchase",
+    "pos": "v. / n.",
+    "meaning": "購買；購買物",
+    "example": "You can purchase tickets online.",
+    "translation": "你可以在線上購票。",
+    "collocations": [
+      "make a purchase"
+    ],
+    "synonyms": [
+      "buy"
+    ],
+    "confusions": [
+      "pursue"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "日常與決策"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-demand",
+    "word": "demand",
+    "pos": "n. / v.",
+    "meaning": "需求；要求",
+    "example": "The demand for fresh fruit rises in summer.",
+    "translation": "夏季對新鮮水果的需求增加。",
+    "collocations": [
+      "in demand"
+    ],
+    "synonyms": [
+      "need"
+    ],
+    "confusions": [
+      "supply"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "日常與決策"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-require",
+    "word": "require",
+    "pos": "v.",
+    "meaning": "需要、要求",
+    "example": "Some jobs require years of training.",
+    "translation": "有些工作需要多年的訓練。",
+    "collocations": [
+      "require assistance"
+    ],
+    "synonyms": [
+      "need"
+    ],
+    "confusions": [
+      "request"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "日常與決策"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-intend",
+    "word": "intend",
+    "pos": "v.",
+    "meaning": "打算",
+    "example": "I intend to apply for a scholarship.",
+    "translation": "我打算申請獎學金。",
+    "collocations": [
+      "intend to"
+    ],
+    "synonyms": [
+      "plan"
+    ],
+    "confusions": [
+      "tend"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "日常與決策"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-determine",
+    "word": "determine",
+    "pos": "v.",
+    "meaning": "決定、查明",
+    "example": "We need more tests to determine the cause.",
+    "translation": "我們需要更多檢驗才能查明原因。",
+    "collocations": [
+      "determine the cause"
+    ],
+    "synonyms": [
+      "identify"
+    ],
+    "confusions": [
+      "terminate"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "日常與決策"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-estimate",
+    "word": "estimate",
+    "pos": "v. / n.",
+    "meaning": "估計；估價",
+    "example": "Experts estimate that repairs will take three weeks.",
+    "translation": "專家估計維修需三週。",
+    "collocations": [
+      "estimate the cost"
+    ],
+    "synonyms": [
+      "assess"
+    ],
+    "confusions": [
+      "evaluate"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "日常與決策"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-respond",
+    "word": "respond",
+    "pos": "v.",
+    "meaning": "回應、反應",
+    "example": "How did the school respond to the complaint?",
+    "translation": "校方如何回應這項申訴？",
+    "collocations": [
+      "respond to"
+    ],
+    "synonyms": [
+      "reply"
+    ],
+    "confusions": [
+      "responsible"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "日常與決策"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  },
+  {
+    "id": "core-arrange",
+    "word": "arrange",
+    "pos": "v.",
+    "meaning": "安排、排列",
+    "example": "We can arrange a meeting for Friday.",
+    "translation": "我們可以安排週五開會。",
+    "collocations": [
+      "arrange a meeting"
+    ],
+    "synonyms": [
+      "organize"
+    ],
+    "confusions": [
+      "range"
+    ],
+    "source": "Lexi 學測核心",
+    "tags": [
+      "日常與決策"
+    ],
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z"
+  }
+]
