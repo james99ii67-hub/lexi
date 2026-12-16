@@ -87,6 +87,22 @@ export async function read(): Promise<Data> {
     })),
   };
 }
+export async function anchor(): Promise<
+  import("./snapshots").Anchor | undefined
+> {
+  return db.get("personal", "cloud-anchor");
+}
+export async function checkpoint(
+  value: import("./snapshots").Anchor,
+  revision: number,
+) {
+  const tx = db.transaction("personal", "readwrite");
+  const prev = await tx.store.get("data");
+  if ((prev?.revision ?? 0) !== revision)
+    throw Error("資料已更新，請重新整理後再試");
+  await tx.store.put(value, "cloud-anchor");
+  await tx.done;
+}
 export async function getBox(id: string): Promise<Box | undefined> {
   return db.get("personal", "auth-" + id);
 }

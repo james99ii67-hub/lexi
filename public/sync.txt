@@ -1,0 +1,23 @@
+Lexi 3.0 ｜ Safari 與主畫面 App 的進度同步
+
+一、已啟用雲端的網站
+
+1. 先在有完整進度的裝置開啟「設定 → 完整備份」。如果另一台也有進度，請分別保存兩份檔案。
+2. 在原裝置「設定 → 帳號與雲端同步」登入，核對信箱後點「啟用同步」。第一次會上傳這個瀏覽器的全部詞庫、設定、卡片與答題歷史。請等到看到「已同步」。
+3. 開啟主畫面 Lexi，在歡迎頁或設定登入同一帳號並點「啟用同步」。新裝置不必先建立空白詞庫。若 Google 登入跳至 Safari，請在主畫面 App 以相同的 Gmail 地址申請驗證碼並輸入。確認詞庫、已學字數與複習紀錄相符。
+4. GitHub 同步仍由原裝置讀取，再透過雲端同步單字內容。GitHub 來源、權杖及金鑰只留在各裝置。若希望主畫面 App 自行讀取最新私人 GitHub 檔，仍須在該 App 另外授權。
+5. 離線時可照常複習。恢復連線、回到前景、完成操作及定期檢查時同步。換裝置前先退出翻卡並檢查同步狀態。不同卡片的進度可以合併，同卡發生衝突時請到「設定」選擇保留兩份，再核對兩個詞庫。單字庫以名稱辨識，避免在不同裝置同時重新命名。
+6. 雲端保存最近十版，單次上限約 8 MB。雲端端點依帳號隔離，非端對端加密。登出不會清空瀏覽器，本機保留原帳號綁定以免誤傳至其他帳號。請使用個人的瀏覽器設定檔。
+
+二、尚未啟用雲端時
+
+可以先透過「設定 → 完整備份」存入 iPhone 的「檔案」。在主畫面 App 點「還原備份」。還原會取代該裝置所有 Lexi 詞庫，請先保留原檔。這是一次移轉。移轉後盡量固定在一處複習。
+
+三、站長設定
+
+1. 在 Supabase 建立專案，在 SQL Editor 執行原始碼中的 supabase/lexi.sql。透過 RLS 限制本人讀取，寫入只允許版本比對成功的 RPC。請保持 RLS 啟用。
+2. 在 Authentication 的 URL Configuration 設定 Site URL 與允許的回呼網址為 https://james99ii67-hub.github.io/lexi/（自行部署請換成實際完整網址，保留結尾斜線）。
+3. 啟用 Email Provider。在 Magic Link 及 Confirm Signup 郵件範本加入 {{ .Token }}，讓使用者可在原 App 輸入驗證碼。如僅個人使用，可先邀請自己的帳號再關閉新用戶註冊。
+4. Google 登入需另在 Google Cloud 建立 Web OAuth 用戶端。設定授權來源為 https://james99ii67-hub.github.io，重新導向網址使用 Supabase 的 Google Provider 頁面所列 https://專案識別碼.supabase.co/auth/v1/callback。將 Google Client ID 和 Secret 僅填入 Supabase 的 Google Provider 設定。測試模式需加入自己的信箱。
+5. GitHub 儲存庫 Settings → Secrets and variables → Actions → Variables 加入 LEXI_SUPABASE_URL（https://專案識別碼.supabase.co，不含結尾斜線）及 LEXI_SUPABASE_PUBLISHABLE_KEY（sb_publishable_ 開頭的公開金鑰）。不要放入 service_role、secret、資料庫密碼或 Google 密鑰。重新執行 Lexi Pages 部署工作流程。未提供這兩項時網站仍支援本機模式。
+6. 測試登入並核對不同裝置，確認沒有資料落差再移除舊備份。

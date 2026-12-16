@@ -6,13 +6,15 @@
   "scripts": {
     "test": "node test.mjs && node decks.test.mjs && node private.test.mjs",
     "build": "tsc && vite build --base=./ && node cache.js",
-    "dev": "vite"
+    "dev": "vite",
+    "test:cloud": "node database.test.mjs && sh cloud-build.sh && node cloud.test.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "@types/papaparse": "^5.5.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -26,5 +28,8 @@
     "ts-fsrs": "^5.2.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
   }
 }

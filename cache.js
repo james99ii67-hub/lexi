@@ -1,10 +1,20 @@
 import fs from "node:fs";
-// Limit the deployed PWA to its static assets and the two GitHub feed origins.
+const dir = process.env.LEXI_TEST_BUILD === "1" ? "cloud-dist" : "dist";
+const cloud = process.env.VITE_SUPABASE_URL || "";
+const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+if (
+  (cloud || key) &&
+  (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cloud) ||
+    !/^sb_publishable_[\w-]+$/.test(key))
+)
+  throw Error("Invalid Supabase publishable configuration");
 const policy =
-  "default-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'";
-const html = fs.readFileSync("dist/index.html", "utf8");
+  "default-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com " +
+  cloud +
+  "; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'";
+const html = fs.readFileSync(dir + "/index.html", "utf8");
 fs.writeFileSync(
-  "dist/index.html",
+  dir + "/index.html",
   html.replace(
     '<html lang="zh-Hant-TW">',
     '<html lang="zh-Hant-TW"><meta http-equiv="Content-Security-Policy" content="' +
@@ -15,11 +25,11 @@ fs.writeFileSync(
 const urls = [
   "./",
   ...fs
-    .readdirSync("dist", { recursive: true })
-    .filter((f) => fs.statSync("dist/" + f).isFile()),
+    .readdirSync(dir, { recursive: true })
+    .filter((f) => fs.statSync(dir + "/" + f).isFile()),
 ];
 fs.writeFileSync(
-  "dist/sw.js",
+  dir + "/sw.js",
   `
 const prefix='lexi-'+self.registration.scope, version=prefix+'${Date.now()}'
 self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(${JSON.stringify(urls)})))

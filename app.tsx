@@ -1,3 +1,4 @@
+import { useCloud, returning } from "./cloud";
 import type { Box } from "./privateFeed";
 import { markdown } from "./markdown";
 import { Decks, Switch, Sync } from "./Decks";
@@ -79,7 +80,7 @@ function App() {
   const [epoch, restart] = useState(0);
   const [examTest, test] = useState(false);
   const [data, set] = useState(initial),
-    [page, go] = useState(0),
+    [page, go] = useState(returning ? 4 : 0),
     [now, tick] = useState(new Date()),
     [query, search] = useState(""),
     [tag, filter] = useState(""),
@@ -144,6 +145,12 @@ function App() {
       lock.current = false;
     }
   }
+  const cloud = useCloud({
+    data,
+    apply: update,
+    paused: !!detail || editing || examTest || manager,
+    reviewing: !!active,
+  });
   function open(w?: Word, m = "") {
     start(w);
     flip(false);
@@ -652,6 +659,7 @@ function App() {
   const settings = (
     <>
       <h2>設定</h2>
+      {cloud.panel}
       <section>
         <form
           key={JSON.stringify(s)}
@@ -712,7 +720,8 @@ function App() {
       <section>
         <h3>本機資料</h3>
         <p>
-          完整備份包含所有單字庫、同步設定與學習紀錄。資料僅存於此瀏覽器，換裝置或清除資料前請先備份。
+          完整備份包含所有單字庫、同步設定與學習紀錄。備份不含 GitHub
+          授權與登入憑證。換裝置或清除資料前請先備份。
         </p>
         <button
           onClick={() =>
@@ -844,6 +853,7 @@ function App() {
   if (manager || !data.revision)
     return (
       <main>
+        {!data.revision && cloud.panel}
         <Decks
           data={data}
           update={update}
@@ -878,6 +888,9 @@ function App() {
           <Switch data={data} open={() => manage(true)} />
           <button onClick={() => manage(true)}>管理單字庫</button>
         </div>
+      )}
+      {page === 0 && !active && cloud.status && (
+        <small className="syncStatus">{cloud.status}</small>
       )}
       <Sync
         key={epoch + "-" + data.name}

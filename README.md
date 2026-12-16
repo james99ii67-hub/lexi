@@ -1,5 +1,11 @@
 # Lexi 學測英文複習
 
+## 3.0 跨裝置進度
+
+[Google 與電子郵件登入設定、資料移轉和同步衝突處理](public/sync.txt)。部署時讀取兩個公開的 Supabase 設定值。尚未設定時維持離線優先的本機模式。啟用雲端前請先套用 [資料庫結構與權限](supabase/lexi.sql)。使用者登入並確認啟用後才開始同步。每次寫入會比對雲端版號，雲端內容不含登入或 GitHub 授權。共用瀏覽器的本機資料不會因登出自動移除。
+
+測試時於本機 4173 埠從專案根目錄提供靜態檔，執行 npm run test:cloud。這會以 PGlite 驗證 PostgreSQL 存取權限，再以虛擬的 Supabase 回應測試兩個隔離瀏覽器。測試站不會套用真實服務憑證。
+
 ## 2.0 單字庫管理
 
 首次開啟可選空白庫或 Lexi 自編的學測核心 70 字（22 個示範字加 48 個主題字，並非大考中心官方清單）。已有資料的使用者可在「管理單字庫」建立另一個庫。舊庫會保留原進度。點頂部的庫名切換，首頁任務、統計和個人卡片只計算目前的庫。新庫會沿用建立當下的設定，之後各庫分別調整。
@@ -40,5 +46,5 @@ iPhone 建議用 Safari 在正式 HTTPS 網址選「分享 → 加入主畫面�
 
 - public/format.txt 是共用單字規範，public/example.json、public/example.csv 可直接匯入。支援手動匯入或公開 GitHub Raw JSON 自動合併，重新部署不會覆蓋本機資料。這是單向下載，未提供背景雙向同步。
 - model.tsx 以 IndexedDB v1 的 lexicon 和 personal 分開存單字、個人資料。每次評分原子寫入卡片及歷史，以 revision 偵測分頁衝突。完整備份 v2 會包含所有庫和連結。還原支援 v1 與 v2，會取代目前所有庫。舊版資料首次寫入自動轉換。時區固定 UTC+8，依實際到期時刻選卡，每五秒與回到前景時更新。
-- app.tsx 以 ts-fsrs 5.2.3 repeat 預覽、next 寫入，停用隨機間隔擾動，預設保留率 90%。retrievability 即時計算。一般練習不寫入正式歷史。考前模式以學測當天臺北上午八點估算回想率，由低至高排列已學卡，再帶入新字。未設定日期或已過期則以當下估算。Questions.tsx 是八道原創練習題，錯題限當輪重練。無付費 AI、帳號或跨裝置雲端同步。
+- app.tsx 以 ts-fsrs 5.2.3 repeat 預覽、next 寫入，停用隨機間隔擾動，預設保留率 90%。retrievability 即時計算。一般練習不寫入正式歷史。考前模式以學測當天臺北上午八點估算回想率，由低至高排列已學卡，再帶入新字。未設定日期或已過期則以當下估算。Questions.tsx 是八道原創練習題，錯題限當輪重練。未使用付費 AI。
 - 研究參考 https://github.com/ankitects/anki 的 rslib/src/scheduler/states/review.rs （AGPL-3.0-or-later），以及 https://github.com/open-spaced-repetition/fsrs4anki 的 fsrs4anki_scheduler.js （MIT）。僅研究評分及狀態，沒有移植兩者程式。實際排程函式庫 https://github.com/open-spaced-repetition/ts-fsrs （MIT），版本由 package-lock.json 鎖定。相依授權見 public/NOTICE.txt。

@@ -1,0 +1,142 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const url = "http://127.0.0.1:4173/cloud-dist/";
+const browser = await chromium.launch({
+  executablePath: "/usr/bin/chromium",
+  args: ["--no-sandbox"],
+});
+const user = {
+  id: "00000000-0000-4000-8000-000000000001",
+  email: "reader@example.com",
+  aud: "authenticated",
+  app_metadata: {},
+  user_metadata: {},
+};
+let revision = 0,
+  payload,
+  casRace = false;
+const session = {
+  access_token: "mock.session.token",
+  refresh_token: "test",
+  expires_in: 3600,
+  expires_at: Math.floor(Date.now() / 1000) + 3600,
+  token_type: "bearer",
+  user,
+};
+async function device() {
+  const c = await browser.newContext({ viewport: { width: 375, height: 812 } });
+  const p = await c.newPage();
+  p.setDefaultTimeout(9000);
+  p.on("pageerror", (e) => console.log(e.message));
+  await c.route("https://lexitest.supabase.co/**", async (route) => {
+    const req = route.request(),
+      target = new URL(req.url());
+    let json = {};
+    const path = target.pathname;
+    if (path === "/auth/v1/verify") json = session;
+    else if (path === "/auth/v1/user") json = user;
+    else if (path.startsWith("/rest/")) {
+      if (req.headers().authorization !== "Bearer " + session.access_token)
+        throw Error("missing auth");
+      if (path.endsWith("lexi_versions")) {
+        json =
+          target.searchParams.get("select") === "revision"
+            ? revision
+              ? [{ revision }]
+              : []
+            : { payload };
+      } else if (path.endsWith("lexi_save")) {
+        const body = req.postDataJSON();
+        assert(!JSON.stringify(body.snapshot).includes("credentialId"));
+        assert(!JSON.stringify(body.snapshot).includes('"feed"'));
+        assert(body.snapshot.decks.length);
+        if (casRace || body.expected !== revision) {
+          json = -1;
+          casRace = false;
+        } else {
+          payload = body.snapshot;
+          json = ++revision;
+        }
+      }
+    }
+    await route.fulfill({
+      json,
+      headers: { "access-control-allow-origin": "*" },
+    });
+  });
+  const click = (t) => p.getByText(t, { exact: true }).first().click();
+  const see = (t) => p.getByText(t).first().waitFor();
+  const sign = async () => {
+    await p.locator("input[type=email]").fill(user.email);
+    await click("寄送驗證碼");
+    await p.locator("[autocomplete=one-time-code]").fill("123456");
+    await click("驗證登入");
+    await see("確認帳號後");
+    await click("啟用同步");
+    await see("已同步 ·");
+  };
+  const rate = async (t) => {
+    await click("今日");
+    await click("開始今日複習");
+    await click("顯示答案");
+    await click(t);
+    await see("顯示答案");
+    await click("Lexi");
+  };
+  await p.goto(url);
+  return { p, c, click, see, sign, rate };
+}
+try {
+  const a = await device();
+  await a.click("開始學習");
+  await a.rate("Easy");
+  await a.click("設定");
+  await a.sign();
+  assert.equal(revision, 1);
+  assert.equal(payload.decks[0].logs.length, 1);
+  const b = await device();
+  await b.sign();
+  await b.see("今日學習");
+  assert.equal(revision, 1);
+  assert.equal(await b.p.locator(".metrics b").last().innerText(), "1");
+  await b.c.setOffline(true);
+  await b.rate("Easy");
+  await b.see("離線中");
+  await b.p.reload();
+  await b.see("今日學習");
+  assert.equal(await b.p.locator(".metrics b").last().innerText(), "2");
+  await b.c.setOffline(false);
+  await b.see("已同步 ·");
+  assert.equal(payload.decks[0].logs.length, 2);
+  await a.click("立即同步");
+  await a.click("今日");
+  await a.p.waitForFunction(
+    () =>
+      document.querySelector(".metrics div:last-child b")?.innerText === "2",
+  );
+  await a.c.setOffline(true);
+  await b.c.setOffline(true);
+  await a.rate("Good");
+  await b.rate("Hard");
+  await a.c.setOffline(false);
+  await a.p.waitForFunction(() =>
+    document.querySelector(".syncStatus")?.innerText.includes("已同步"),
+  );
+  await a.click("設定");
+  await a.click("立即同步");
+  await b.c.setOffline(false);
+  await b.see("兩台裝置有衝突");
+  await b.click("設定");
+  await b.click("保留兩份");
+  await b.see("已同步 ·");
+  assert.equal(payload.decks.length, 2);
+  assert.deepEqual(
+    payload.decks.map((d) => d.logs.length),
+    [3, 3],
+  );
+  console.log(
+    "PASS two isolated browsers: onboarding, download, offline reopen/retry, conflict copies",
+  );
+} finally {
+  await browser.close();
+}

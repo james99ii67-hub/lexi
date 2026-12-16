@@ -2,3 +2,4 @@ node_modules/
 dist/
 mobile.png
 build.log
+cloud-dist/

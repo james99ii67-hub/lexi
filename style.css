@@ -632,3 +632,27 @@ blockquote {
   font-size: 13px;
   display: block;
 }
+.cloud h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+}
+.cloud h3 svg,
+.cloud a {
+  color: var(--purple);
+}
+.cloud p,
+.cloud a {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.cloud form {
+  margin-top: 14px;
+}
+.cloud input {
+  margin-bottom: 4px;
+}
+.cloud button:disabled {
+  opacity: 0.6;
+}
