@@ -656,3 +656,25 @@ blockquote {
 .cloud button:disabled {
   opacity: 0.6;
 }
+.accountButton {
+  gap: 5px;
+  padding-inline: 8px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  .accountTools .exam {
+    font-size: 13px;
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .accountButton {
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 350px) {
+  .accountTools .exam svg {
+    display: none;
+  }
+}

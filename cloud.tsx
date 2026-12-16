@@ -399,5 +399,9 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
       {message && <p role="status">{message}</p>}
     </section>
   );
-  return { panel, status: session ? (busy ? "同步中…" : message) : "" };
+  return {
+    panel,
+    signedIn: !!session,
+    status: session ? (busy ? "同步中…" : message) : "",
+  };
 }

@@ -17,6 +17,7 @@ import {
   Volume2,
   ArrowRight,
   ChevronRight,
+  CircleUserRound,
   CalendarDays,
   CheckCircle2,
   RotateCw,
@@ -39,8 +40,17 @@ import {
   type Data,
 } from "./model";
 import "./style.css";
-if (import.meta.env.PROD && "serviceWorker" in navigator)
-  navigator.serviceWorker.register("./sw.js");
+const installedWorker = navigator.serviceWorker?.controller;
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  navigator.serviceWorker
+    .register("./sw.js", { updateViaCache: "none" })
+    .then((reg) => {
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && navigator.onLine) reg.update().catch(() => {});
+      });
+    })
+    .catch(() => {});
+}
 const tabs = ["今日", "單字庫", "測驗", "統計", "設定"],
   icons = [House, LibraryBig, Layers, ChartColumn, Settings];
 const grades = [1, 2, 3, 4] as const;
@@ -76,6 +86,23 @@ function Sound({ word }: { word: string }) {
   );
 }
 function App() {
+  const [upgrade, setUpgrade] = useState(false);
+  useEffect(() => {
+    if (!installedWorker) return;
+    const check = () => {
+      if (navigator.serviceWorker.controller !== installedWorker)
+        setUpgrade(true);
+    };
+    check();
+    navigator.serviceWorker.addEventListener("controllerchange", check);
+    return () =>
+      navigator.serviceWorker.removeEventListener("controllerchange", check);
+  }, []);
+  const updateNotice = upgrade && (
+    <button className="primary full" onClick={() => location.reload()}>
+      已下載新版，點此重新開啟
+    </button>
+  );
   const [manager, manage] = useState(false);
   const [epoch, restart] = useState(0);
   const [examTest, test] = useState(false);
@@ -853,6 +880,7 @@ function App() {
   if (manager || !data.revision)
     return (
       <main>
+        {updateNotice}
         {!data.revision && cloud.panel}
         <Decks
           data={data}
@@ -874,15 +902,24 @@ function App() {
           <BookOpen fill="currentColor" />
           Lexi
         </button>
-        <button className="exam" onClick={() => navigate(4)}>
-          <CalendarDays size={16} />
-          {countdown === null
-            ? "設定學測日期"
-            : countdown >= 0
-              ? "距學測 " + countdown + " 天"
-              : "學測已結束"}
-        </button>
+        <div className="flex accountTools">
+          <button className="exam" onClick={() => navigate(4)}>
+            <CalendarDays size={16} />
+            {countdown === null
+              ? "設定學測日期"
+              : countdown >= 0
+                ? "距學測 " + countdown + " 天"
+                : "學測已結束"}
+          </button>
+          {page !== 4 && !active && (
+            <button className="accountButton" onClick={() => navigate(4)}>
+              <CircleUserRound size={19} />
+              {cloud.signedIn ? "帳號" : "登入"}
+            </button>
+          )}
+        </div>
       </header>
+      {!active && !editing && updateNotice}
       {!active && !detail && !editing && !examTest && (
         <div className="between deckbar">
           <Switch data={data} open={() => manage(true)} />
