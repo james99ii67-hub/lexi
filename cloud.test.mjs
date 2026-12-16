@@ -33,7 +33,7 @@ async function device() {
       target = new URL(req.url());
     let json = {};
     const path = target.pathname;
-    if (path === "/auth/v1/verify") json = session;
+    if (path === "/auth/v1/verify" || path === "/auth/v1/token") json = session;
     else if (path === "/auth/v1/user") json = user;
     else if (path.startsWith("/rest/")) {
       if (req.headers().authorization !== "Bearer " + session.access_token)
@@ -66,11 +66,17 @@ async function device() {
   });
   const click = (t) => p.getByText(t, { exact: true }).first().click();
   const see = (t) => p.getByText(t).first().waitFor();
-  const sign = async () => {
+  const sign = async (password = false) => {
+    if (!password) await click("電子郵件驗證碼");
     await p.locator("input[type=email]").fill(user.email);
-    await click("寄送驗證碼");
-    await p.locator("[autocomplete=one-time-code]").fill("123456");
-    await click("驗證登入");
+    if (password) {
+      await p.locator("input[type=password]").fill("test-only");
+      await click("登入");
+    } else {
+      await click("寄送驗證碼");
+      await p.locator("[autocomplete=one-time-code]").fill("123456");
+      await click("驗證登入");
+    }
     await see("確認帳號後");
     await click("啟用同步");
     await see("已同步 ·");
@@ -95,7 +101,7 @@ try {
   assert.equal(revision, 1);
   assert.equal(payload.decks[0].logs.length, 1);
   const b = await device();
-  await b.sign();
+  await b.sign(true);
   await b.see("今日學習");
   assert.equal(revision, 1);
   assert.equal(await b.p.locator(".metrics b").last().innerText(), "1");

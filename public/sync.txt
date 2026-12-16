@@ -1,5 +1,7 @@
 Lexi 3.0 ｜ Safari 與主畫面 App 的進度同步
 
+個人使用建議先在 Supabase 後台的 Authentication → Users → Add user → Create new user 建立自己的 Lexi 帳號。請使用自己的信箱和獨立密碼，勾選 Auto Confirm User。新專案的 Supabase 管理員帳號與 Lexi 的登入帳號各自獨立。個人用站請在 Authentication → Sign In / Providers 關閉 Allow new users to sign up，儲存設定。Lexi 的密碼與電子郵件驗證碼表單只登入現有帳號。
+
 一、已啟用雲端的網站
 
 1. 先在有完整進度的裝置開啟「設定 → 完整備份」。如果另一台也有進度，請分別保存兩份檔案。
@@ -19,5 +21,5 @@ Lexi 3.0 ｜ Safari 與主畫面 App 的進度同步
 2. 在 Authentication 的 URL Configuration 設定 Site URL 與允許的回呼網址為 https://james99ii67-hub.github.io/lexi/（自行部署請換成實際完整網址，保留結尾斜線）。
 3. 啟用 Email Provider。在 Magic Link 及 Confirm Signup 郵件範本加入 {{ .Token }}，讓使用者可在原 App 輸入驗證碼。如僅個人使用，可先邀請自己的帳號再關閉新用戶註冊。
 4. Google 登入需另在 Google Cloud 建立 Web OAuth 用戶端。設定授權來源為 https://james99ii67-hub.github.io，重新導向網址使用 Supabase 的 Google Provider 頁面所列 https://專案識別碼.supabase.co/auth/v1/callback。將 Google Client ID 和 Secret 僅填入 Supabase 的 Google Provider 設定。測試模式需加入自己的信箱。
-5. GitHub 儲存庫 Settings → Secrets and variables → Actions → Variables 加入 LEXI_SUPABASE_URL（https://專案識別碼.supabase.co，不含結尾斜線）及 LEXI_SUPABASE_PUBLISHABLE_KEY（sb_publishable_ 開頭的公開金鑰）。不要放入 service_role、secret、資料庫密碼或 Google 密鑰。重新執行 Lexi Pages 部署工作流程。未提供這兩項時網站仍支援本機模式。
+5. GitHub 儲存庫 Settings → Secrets and variables → Actions → Variables 加入 LEXI_SUPABASE_URL（https://專案識別碼.supabase.co，不含結尾斜線）及 LEXI_SUPABASE_PUBLISHABLE_KEY（sb_publishable_ 開頭的公開金鑰）。不要放入 service_role、secret、資料庫密碼或 Google 密鑰。重新執行 Lexi Pages 部署工作流程。未設定這兩項時，建置會使用 supabase/public.json 的 url 與 publishableKey。自行部署請換成自己的專案，留空則使用本機模式。
 6. 測試登入並核對不同裝置，確認沒有資料落差再移除舊備份。

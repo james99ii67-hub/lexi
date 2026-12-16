@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "node test.mjs && node decks.test.mjs && node private.test.mjs",
-    "build": "tsc && vite build --base=./ && node cache.js",
+    "build": "tsc && node build-cloud.mjs",
     "dev": "vite",
     "test:cloud": "node database.test.mjs && sh cloud-build.sh && node cloud.test.mjs"
   },

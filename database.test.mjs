@@ -13,7 +13,7 @@ await db.exec(migration);
 await db.exec(migration);
 const save = async (expected) =>
   (
-    await db.query("select public.lexi_save($1,'{\"decks\":[{}]}') as r", [
+    await db.query("select public.lexi_save($1,'{\"schema\":1,\"decks\":[{}]}') as r", [
       expected,
     ])
   ).rows[0].r;

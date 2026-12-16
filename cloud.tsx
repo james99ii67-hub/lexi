@@ -34,6 +34,24 @@ type Args = {
   reviewing: boolean;
 };
 export function useCloud({ data, apply, paused, reviewing }: Args) {
+  const [passwordMode, passwordLogin] = useState(true);
+  const [google, enableGoogle] = useState(false);
+  useEffect(() => {
+    if (!client) return;
+    const refresh = () =>
+      fetch(host + "/auth/v1/settings", {
+        headers: { apikey: pub },
+        credentials: "omit",
+        cache: "no-store",
+        redirect: "error",
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((settings) => enableGoogle(settings?.external?.google === true))
+        .catch(() => enableGoogle(false));
+    refresh();
+    window.addEventListener("online", refresh);
+    return () => window.removeEventListener("online", refresh);
+  }, []);
   const [session, login] = useState<Session | null>(null),
     [enabled, link] = useState(false),
     [message, show] = useState(""),
@@ -210,7 +228,8 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
     spin(true);
     show("");
     try {
-      if ((await fn()).error) show("登入失敗，請確認驗證碼或登入服務設定。");
+      if ((await fn()).error)
+        show("登入失敗，請確認帳號、密碼或驗證碼，以及登入服務設定。");
     } catch {
       show("目前無法連線，請稍後重試。");
     } finally {
@@ -265,29 +284,69 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
       ) : (
         <>
           <p>
-            先從有進度的裝置登入，再到主畫面 App 使用相同帳號。iPhone 若跳回
-            Safari，請改用電子郵件驗證碼。
+            先從有進度的裝置登入，再到主畫面 App 使用相同帳號。
+            {passwordMode
+              ? "請使用 Lexi 的專屬帳號密碼。"
+              : "若收到登入連結而沒有數字驗證碼，請改用密碼登入。"}
           </p>
-          <button
-            className="primary full"
-            disabled={busy}
-            onClick={() =>
-              authenticate(() =>
-                client.auth.signInWithOAuth({
-                  provider: "google",
-                  options: { redirectTo: location.origin + location.pathname },
-                }),
-              )
-            }
-          >
-            使用 Google 登入
-          </button>
+          {google && (
+            <button
+              className="primary full"
+              disabled={busy}
+              onClick={() =>
+                authenticate(() =>
+                  client.auth.signInWithOAuth({
+                    provider: "google",
+                    options: {
+                      redirectTo: location.origin + location.pathname,
+                    },
+                  }),
+                )
+              }
+            >
+              使用 Google 登入
+            </button>
+          )}
+          <div className="sourceTabs">
+            <button
+              disabled={busy}
+              aria-pressed={passwordMode}
+              onClick={() => {
+                send("");
+                show("");
+                passwordLogin(true);
+              }}
+            >
+              密碼登入
+            </button>
+            <button
+              disabled={busy}
+              aria-pressed={!passwordMode}
+              onClick={() => {
+                show("");
+                passwordLogin(false);
+              }}
+            >
+              電子郵件驗證碼
+            </button>
+          </div>
           <form
+            key={String(passwordMode)}
             onSubmit={(e) => {
               e.preventDefault();
               const value = String(
                 new FormData(e.currentTarget).get("value"),
               ).trim();
+              if (passwordMode) {
+                const password = String(
+                  new FormData(e.currentTarget).get("password"),
+                );
+                e.currentTarget.reset();
+                authenticate(() =>
+                  client.auth.signInWithPassword({ email: value, password }),
+                );
+                return;
+              }
               authenticate(async () => {
                 if (sent)
                   return client.auth.verifyOtp({
@@ -297,6 +356,7 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
                   });
                 const result = await client.auth.signInWithOtp({
                   email: value,
+                  options: { shouldCreateUser: false },
                 });
                 if (!result.error) send(value);
                 return result;
@@ -313,13 +373,27 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
               inputMode={sent ? "numeric" : "email"}
               placeholder={sent ? "電子郵件驗證碼" : "電子郵件地址"}
             />
-            <button disabled={busy}>{sent ? "驗證登入" : "寄送驗證碼"}</button>
+            {passwordMode && (
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                placeholder="Lexi 密碼"
+              />
+            )}
+            <button className="primary full" disabled={busy}>
+              {passwordMode ? "登入" : sent ? "驗證登入" : "寄送驗證碼"}
+            </button>
             {sent && (
               <button type="button" onClick={() => send("")}>
                 重新輸入信箱
               </button>
             )}
           </form>
+          <a href="./sync.txt" target="_blank" rel="noreferrer">
+            登入設定與資料移轉說明
+          </a>
         </>
       )}
       {message && <p role="status">{message}</p>}
