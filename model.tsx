@@ -218,6 +218,7 @@ function validate(x: any): Deck {
       !ids.has(id) ||
       !x.cards[id] ||
       !Number.isFinite(log.review?.getTime()) ||
+      ![0, 1, 2, 3].includes(log.state) ||
       ![1, 2, 3, 4].includes(log.rating)
     )
       fail();
@@ -226,13 +227,13 @@ function validate(x: any): Deck {
   for (const [id, c] of Object.entries<Card>(x.cards)) {
     if (
       !ids.has(id) ||
+      ![0, 1, 2, 3].includes(c.state) ||
       ![
         c.due.getTime(),
         c.last_review?.getTime(),
         c.stability,
         c.difficulty,
         c.lapses,
-        c.state,
       ].every(Number.isFinite) ||
       counts.get(id) !== c.reps
     )

@@ -804,7 +804,7 @@ function App() {
         </div>
         {bars(period)}
         <h3>未來七天到期單字</h3>
-        {bars(7)}
+        {bars(7, true)}
       </section>
       <section>
         <h3>

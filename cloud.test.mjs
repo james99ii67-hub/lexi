@@ -140,6 +140,27 @@ try {
     payload.decks.map((d) => d.logs.length),
     [3, 3],
   );
+  // A restored remote backup lacks a word just reviewed offline on B.
+  await b.c.setOffline(true);
+  await b.rate("Easy");
+  await b.see("離線中");
+  const deck = payload.decks[0];
+  const missing = deck.words.find((w) => !deck.cards[w.id]);
+  deck.words = deck.words.filter((w) => w.id !== missing.id);
+  const restoredRevision = ++revision;
+  await b.c.setOffline(false);
+  await b.see("兩台裝置有衝突");
+  assert.equal(revision, restoredRevision);
+  await b.click("設定");
+  await b.click("保留兩份");
+  await b.see("已同步 ·");
+  assert(
+    payload.decks.some(
+      (d) =>
+        d.cards[missing.id]?.reps === 1 &&
+        d.logs.some((l) => l.id === missing.id),
+    ),
+  );
   console.log(
     "PASS two isolated browsers: onboarding, download, offline reopen/retry, conflict copies",
   );

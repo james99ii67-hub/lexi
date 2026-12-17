@@ -1,6 +1,7 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createEmptyCard, fsrs } from "ts-fsrs";
 const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",
   args: ["--no-sandbox"],
@@ -18,6 +19,8 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+  const start = new Date("2026-01-31T23:59:30+08:00");
+  await p.clock.setFixedTime(start);
   await p.goto(url);
   await click("開始學習");
   await p.locator(".hero").waitFor();
@@ -50,6 +53,14 @@ try {
     return JSON.parse(fs.readFileSync(await (await d).path()));
   }
   const first = await backup();
+  const engine = fsrs({ request_retention: 0.9, enable_fuzz: false });
+  for (const { id, log } of first.logs) {
+    const result = engine.next(createEmptyCard(start), start, log.rating);
+    assert.deepEqual(JSON.parse(JSON.stringify(result)), {
+      card: first.cards[id],
+      log,
+    });
+  }
   assert.deepEqual(
     first.logs.map((l) => l.log.rating),
     [1, 2, 3, 4],
@@ -73,6 +84,16 @@ try {
   }
   await click("設定");
   assert.deepEqual((await backup()).cards, first.cards);
+  const damaged = structuredClone(first);
+  damaged.cards[first.logs[0].id].state = 99;
+  const rejected = p.waitForEvent("dialog");
+  await p.locator("[type=file]").setInputFiles({
+    name: "damaged.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(damaged)),
+  });
+  assert.match((await rejected).message(), /無效的 Lexi 備份/);
+  assert.deepEqual((await backup()).logs, first.logs);
   await p.locator("[type=file]").setInputFiles({
     name: "backup.json",
     mimeType: "application/json",
@@ -82,6 +103,7 @@ try {
   await p.close();
   await c.setOffline(true);
   p = await c.newPage();
+  await p.clock.setFixedTime(start);
   p.setDefaultTimeout(4000);
   await p.goto(url);
   await click("設定");
@@ -96,11 +118,40 @@ try {
   await p.reload();
   await p.locator(".hero").waitFor();
   assert.equal(await p.locator(".metrics b").last().innerText(), "5");
-  await p.clock.install({ time: new Date(Date.now() + 86400000) });
+  await click("統計");
+  const history = p.locator(".bars").first().locator("div");
+  const forecast = p.locator(".bars").last().locator("div");
+  assert.equal(await history.last().textContent(), "501/31");
+  assert.deepEqual(await forecast.allTextContents(), [
+    "402/01",
+    "002/02",
+    "002/03",
+    "002/04",
+    "002/05",
+    "002/06",
+    "002/07",
+  ]);
+  await click("最近 7 天 ▾");
+  assert.equal(await history.count(), 30);
+  assert.equal(await forecast.count(), 7);
+  await p.clock.setFixedTime(new Date(+start + 86400000));
   await p.reload();
   await p.locator(".hero").waitFor();
   assert.equal(await p.locator(".metrics b").nth(2).innerText(), "0");
   assert.ok(Number(await p.locator(".metrics b").first().innerText()) >= 3);
+  await click("統計");
+  assert.equal(await forecast.last().textContent(), "102/08");
+  await click("今日");
+  await click("開始今日複習");
+  for (const rating of ["Again", "Hard"]) {
+    await click("顯示答案");
+    await click(rating);
+  }
+  await p.getByText("顯示答案", { exact: true }).waitFor();
+  await click("Lexi");
+  await click("統計");
+  await p.getByText(/累計回想成功率\s*50%/).waitFor();
+  assert.equal(await history.last().textContent(), "202/01");
   console.log("PASS");
 } finally {
   await browser.close();

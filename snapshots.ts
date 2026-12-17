@@ -62,13 +62,18 @@ function mergeDeck(base: Deck | undefined, a: Deck, b: Deck): Deck {
   const names = new Set<string>();
   for (const id of new Set([...left.keys(), ...right.keys()])) {
     const word = pick(old.get(id), left.get(id), right.get(id));
-    if (!word) continue;
+    // A restored backup can omit a word reviewed on the other device.
+    // Resolve the history before accepting removal of that word.
+    const h = pick(history(base, id), history(a, id), history(b, id));
+    if (!word) {
+      if (h) throw Error("另一台裝置已複習此單字");
+      continue;
+    }
     const name = word.word.toLowerCase();
     if (names.has(name)) throw Error("同字不同 ID");
     names.add(name);
     words.push(word);
     // Each FSRS state is inseparable from the exact reviews that produced it.
-    const h = pick(history(base, id), history(a, id), history(b, id));
     if (h) {
       cards[id] = h.card;
       logs.push(...h.logs);
