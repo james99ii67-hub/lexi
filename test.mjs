@@ -163,6 +163,8 @@ try {
   fixture.cards = { [easy.id]: first.cards[easy.id] };
   fixture.settings.limit = 1;
   fixture.words = first.words.slice(0, 12);
+  for (const [i, word] of fixture.words.entries())
+    word.source = "學測英文第 " + i + " 題｜" + "例句與近義詞辨析".repeat(8);
   await p.locator("[type=file]").setInputFiles({
     name: "small.json",
     mimeType: "application/json",
@@ -171,6 +173,22 @@ try {
   const more = "繼續學習新單字";
   const begin = "開始額外學習";
   const amount = p.locator("dialog input");
+  await p.locator(".hero").waitFor();
+  await click("統計");
+  const sources = p.locator(".sourceProgress button");
+  const entries = p.locator("#sourceList p");
+  assert.equal(await sources.getAttribute("aria-expanded"), "false");
+  await sources.click();
+  assert.equal(await entries.count(), 12);
+  assert.equal(await entries.filter({ hasText: "1 / 1" }).count(), 1);
+  await entries.nth(6).evaluate((el) => el.scrollIntoView());
+  assert(Math.abs((await sources.boundingBox()).y) < 3);
+  await fit();
+  await sources.click();
+  assert.equal(await entries.count(), 0);
+  const weak = await p.getByText("易忘單字", { exact: true }).boundingBox();
+  assert(weak.y > 0 && weak.y < 710);
+  await click("今日");
   await click(more);
   await fit();
   assert(await p.getByText("+20", { exact: true }).isDisabled());

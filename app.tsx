@@ -17,6 +17,7 @@ import {
   Volume2,
   ArrowRight,
   ChevronRight,
+  ChevronDown,
   CircleUserRound,
   CalendarDays,
   CheckCircle2,
@@ -83,6 +84,48 @@ function Sound({ word }: { word: string }) {
     >
       <Volume2 size={19} />
     </button>
+  );
+}
+function SourceProgress({ words, learned }: { words: Word[]; learned: Word[] }) {
+  const [expanded, toggle] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  const sources = new Map<string, { total: number; done: number }>();
+  if (expanded) {
+    for (const { source } of words) {
+      const counts = sources.get(source) ?? { total: 0, done: 0 };
+      counts.total++;
+      sources.set(source, counts);
+    }
+    for (const { source } of learned) sources.get(source)!.done++;
+  }
+  return (
+    <div className="sourceProgress" ref={container}>
+      <h3>
+        <button
+          aria-expanded={expanded}
+          aria-controls="sourceList"
+          onClick={() => {
+            const block = container.current;
+            if (expanded && block && block.getBoundingClientRect().top < 0)
+              block.scrollIntoView({ block: "start" });
+            toggle(!expanded);
+          }}
+        >
+          來源進度
+          <span>
+            {expanded ? "收起" : "展開"}
+            <ChevronDown size={18} aria-hidden="true" />
+          </span>
+        </button>
+      </h3>
+      <div id="sourceList" hidden={!expanded}>
+        {[...sources].map(([source, counts]) => (
+          <p key={source}>
+            {source || "未分類"}　{counts.done} / {counts.total}
+          </p>
+        ))}
+      </div>
+    </div>
   );
 }
 function ExtraStudy({
@@ -925,13 +968,7 @@ function App() {
           　熟練（穩定度 ≥ 21 天）
           {learned.filter((w) => cards[w.id].stability >= 21).length}
         </p>
-        <h3>來源進度</h3>
-        {[...new Set(words.map((w) => w.source))].map((x) => (
-          <p key={x}>
-            {x || "未分類"}　{learned.filter((w) => w.source === x).length} /{" "}
-            {words.filter((w) => w.source === x).length}
-          </p>
-        ))}
+        <SourceProgress key={data.name} words={words} learned={learned} />
       </section>
       <h2>易忘單字</h2>
       {rows(difficult)}
