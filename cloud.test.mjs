@@ -157,7 +157,19 @@ try {
   await a.click("開啟每日提醒");
   await a.see("已儲存，每天 20:00");
   assert.equal(reminder.minute, 1200);
-  await a.p.locator("input[type=time]").fill("19:35");
+  const time = a.p.locator("input[type=time]");
+  await time.focus();
+  for (const height of [438, 812]) {
+    await a.p.setViewportSize({ width: 375, height });
+    await time.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const nav = await a.p.locator("nav").boundingBox();
+    const field = await time.boundingBox();
+    const main = await a.p.locator("main").boundingBox();
+    assert.equal(nav.y + nav.height, height);
+    assert.equal(main.y + main.height, nav.y);
+    assert(field.y >= 0 && field.y + field.height <= nav.y);
+  }
+  await time.fill("19:35");
   await a.click("儲存提醒設定");
   await a.see("已儲存，每天 19:35");
   assert.equal(reminder.minute, 1175);

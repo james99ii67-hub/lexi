@@ -45,6 +45,14 @@ body {
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+/* Keep the tab bar out of iOS fixed-position keyboard adjustments. */
+#root {
+  display: grid;
+  height: 100vh;
+  height: 100dvh;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
 main,
 nav > div {
   max-width: 860px;
@@ -52,7 +60,13 @@ nav > div {
   padding: 0 24px;
 }
 main {
+  width: 100%;
+  margin-block: 0;
+  overflow-y: auto;
   padding-top: env(safe-area-inset-top);
+  padding-bottom: 34px;
+}
+main:only-child {
   padding-bottom: calc(110px + env(safe-area-inset-bottom));
 }
 header,
@@ -276,9 +290,6 @@ section,
   background: #fff0e2;
 }
 nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
   width: 100%;
   background: var(--paper);
   border-top: 1px solid var(--line);

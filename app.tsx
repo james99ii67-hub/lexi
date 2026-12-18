@@ -380,7 +380,7 @@ function App() {
     flip(false);
     practice(m);
     type("");
-    window.scrollTo(0, 0);
+    document.querySelector("main")?.scrollTo(0, 0);
   }
   function navigate(i: number) {
     test(false);
@@ -583,7 +583,7 @@ function App() {
               onClick={() => {
                 show(w);
                 edit(false);
-                window.scrollTo(0, 0);
+                document.querySelector("main")?.scrollTo(0, 0);
               }}
             >
               <strong>{w.word}</strong>
@@ -1252,82 +1252,84 @@ function App() {
       </main>
     );
   return (
-    <main>
-      <header>
-        <button className="brand" onClick={() => navigate(0)}>
-          <BookOpen fill="currentColor" />
-          Lexi
-        </button>
-        <div className="flex accountTools">
-          <button className="exam" onClick={() => navigate(4)}>
-            <CalendarDays size={16} />
-            {countdown === null
-              ? "設定學測日期"
-              : countdown >= 0
-                ? "距學測 " + countdown + " 天"
-                : "學測已結束"}
+    <>
+      <main>
+        <header>
+          <button className="brand" onClick={() => navigate(0)}>
+            <BookOpen fill="currentColor" />
+            Lexi
           </button>
-          {page !== 4 && !active && (
-            <button className="accountButton" onClick={() => navigate(4)}>
-              <CircleUserRound size={19} />
-              {cloud.signedIn ? "帳號" : "登入"}
+          <div className="flex accountTools">
+            <button className="exam" onClick={() => navigate(4)}>
+              <CalendarDays size={16} />
+              {countdown === null
+                ? "設定學測日期"
+                : countdown >= 0
+                  ? "距學測 " + countdown + " 天"
+                  : "學測已結束"}
             </button>
-          )}
-        </div>
-      </header>
-      {!active && !editing && updateNotice}
-      {!active && !detail && !editing && !examTest && (
-        <div className="between deckbar">
-          <Switch data={data} open={() => manage(true)} />
-          <button onClick={() => manage(true)}>管理單字庫</button>
-        </div>
-      )}
-      {page === 0 && !active && cloud.status && (
-        <small className="syncStatus">{cloud.status}</small>
-      )}
-      <Sync
-        key={epoch + "-" + data.name}
-        data={data}
-        update={update}
-        library={page === 1}
-        paused={!!active || !!detail || editing || examTest}
-      />
-      {active ? (
-        card
-      ) : editing ? (
-        editor
-      ) : detail ? (
-        <section>
-          <div className="between">
-            <button onClick={() => show(undefined)}>‹ 返回</button>
-            <button onClick={() => edit(true)}>編輯</button>
+            {page !== 4 && !active && (
+              <button className="accountButton" onClick={() => navigate(4)}>
+                <CircleUserRound size={19} />
+                {cloud.signedIn ? "帳號" : "登入"}
+              </button>
+            )}
           </div>
-          <h1>
-            {detail.word} <Sound word={detail.word} />
-          </h1>
-          {controls(detail)}
-          <small>
-            {status(detail) ||
-              "暫停後可在單字庫恢復，隱藏則於臺北時間午夜解除。"}{" "}
-            · 保留原有記憶排程
-          </small>
-          {definition(detail)}
-        </section>
-      ) : (
-        [
-          <>
-            <div className="between title">
-              <h2>今日學習</h2>
-              <small>{date}</small>
+        </header>
+        {!active && !editing && updateNotice}
+        {!active && !detail && !editing && !examTest && (
+          <div className="between deckbar">
+            <Switch data={data} open={() => manage(true)} />
+            <button onClick={() => manage(true)}>管理單字庫</button>
+          </div>
+        )}
+        {page === 0 && !active && cloud.status && (
+          <small className="syncStatus">{cloud.status}</small>
+        )}
+        <Sync
+          key={epoch + "-" + data.name}
+          data={data}
+          update={update}
+          library={page === 1}
+          paused={!!active || !!detail || editing || examTest}
+        />
+        {active ? (
+          card
+        ) : editing ? (
+          editor
+        ) : detail ? (
+          <section>
+            <div className="between">
+              <button onClick={() => show(undefined)}>‹ 返回</button>
+              <button onClick={() => edit(true)}>編輯</button>
             </div>
-            {home}
-          </>,
-          library,
-          quiz,
-          stats,
-          settings,
-        ][page]
-      )}
+            <h1>
+              {detail.word} <Sound word={detail.word} />
+            </h1>
+            {controls(detail)}
+            <small>
+              {status(detail) ||
+                "暫停後可在單字庫恢復，隱藏則於臺北時間午夜解除。"}{" "}
+              · 保留原有記憶排程
+            </small>
+            {definition(detail)}
+          </section>
+        ) : (
+          [
+            <>
+              <div className="between title">
+                <h2>今日學習</h2>
+                <small>{date}</small>
+              </div>
+              {home}
+            </>,
+            library,
+            quiz,
+            stats,
+            settings,
+          ][page]
+        )}
+      </main>
       {!active && (
         <nav>
           <div>
@@ -1347,7 +1349,7 @@ function App() {
           </div>
         </nav>
       )}
-    </main>
+    </>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
