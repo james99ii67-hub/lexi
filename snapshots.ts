@@ -20,7 +20,7 @@ export function same(a: unknown, b: unknown) {
 }
 function clean(d: Deck): Deck {
   const { name, settings, cards, logs, words } = d;
-  return { name, settings, cards, logs, words };
+  return { name, settings, cards, logs, words, holds: d.holds };
 }
 export function snapshot(data: Data): Snapshot {
   const decks = data.revision ? [current(data), ...data.others].map(clean) : [];
@@ -59,14 +59,17 @@ function mergeDeck(base: Deck | undefined, a: Deck, b: Deck): Deck {
     logs: Deck["logs"] = [];
   const index = (d?: Deck) => new Map(d?.words.map((w) => [w.id, w]));
   const [old, left, right] = [base, a, b].map(index);
+  const holds: Record<string, string> = {};
   const names = new Set<string>();
   for (const id of new Set([...left.keys(), ...right.keys()])) {
     const word = pick(old.get(id), left.get(id), right.get(id));
     // A restored backup can omit a word reviewed on the other device.
     // Resolve the history before accepting removal of that word.
     const h = pick(history(base, id), history(a, id), history(b, id));
+    const hold = pick(base?.holds?.[id], a.holds?.[id], b.holds?.[id]);
+    if (hold) holds[id] = hold;
     if (!word) {
-      if (h) throw Error("另一台裝置已複習此單字");
+      if (h || hold) throw Error("另一台裝置已複習此單字");
       continue;
     }
     const name = word.word.toLowerCase();
@@ -82,6 +85,7 @@ function mergeDeck(base: Deck | undefined, a: Deck, b: Deck): Deck {
   logs.sort((a, b) => +a.log.review - +b.log.review);
   return {
     name: a.name,
+    holds: Object.keys(holds).length ? holds : undefined,
     words,
     cards,
     logs,

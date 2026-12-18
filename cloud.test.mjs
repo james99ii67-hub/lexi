@@ -12,6 +12,7 @@ const user = {
   app_metadata: {},
   user_metadata: {},
 };
+const versions = new Map();
 let revision = 0,
   payload,
   casRace = false;
@@ -39,12 +40,24 @@ async function device() {
       if (req.headers().authorization !== "Bearer " + session.access_token)
         throw Error("missing auth");
       if (path.endsWith("lexi_versions")) {
+        const requested = Number(target.searchParams.get("revision")?.slice(3));
         json =
-          target.searchParams.get("select") === "revision"
-            ? revision
-              ? [{ revision }]
-              : []
-            : { payload };
+          target.searchParams.get("select") === "revision,saved_at"
+            ? [...versions.keys()]
+                .reverse()
+                .slice(0, 10)
+                .map((n) => ({
+                  revision: n,
+                  saved_at: new Date().toISOString(),
+                }))
+            : target.searchParams.get("select") === "revision"
+              ? revision
+                ? [{ revision }]
+                : []
+              : {
+                  payload:
+                    requested === revision ? payload : versions.get(requested),
+                };
       } else if (path.endsWith("lexi_save")) {
         const body = req.postDataJSON();
         assert(!JSON.stringify(body.snapshot).includes("credentialId"));
@@ -56,6 +69,7 @@ async function device() {
         } else {
           payload = body.snapshot;
           json = ++revision;
+          versions.set(revision, structuredClone(payload));
         }
       }
     }
@@ -184,6 +198,38 @@ try {
   const other = await device();
   await other.sign(true);
   assert.equal(await other.p.locator(".metrics b").last().innerText(), "4");
+  await other.click("單字庫");
+  const suspended = payload.decks[0].words[0];
+  await other.click(suspended.word);
+  await other.click("暫停學習");
+  await other.click("設定");
+  await other.click("立即同步");
+  await other.p.locator(".cloud button.primary:enabled").waitFor();
+  assert.equal(payload.decks[0].holds[suspended.id], "pause");
+  await extra.click("立即同步");
+  await extra.click("單字庫");
+  await extra.see("暫停與隱藏 · 1");
+  await extra.click("設定");
+  await extra.click("查看雲端版本");
+  const preview = extra.p.getByText("預覽還原", { exact: true }).last();
+  const confirm = extra.p.waitForEvent("dialog");
+  const action = preview.click();
+  const dialog = await confirm;
+  assert.match(dialog.message(), /1 筆評級/);
+  await dialog.accept();
+  await action;
+  await extra.p.locator(".hero").waitFor();
+  assert.equal(await extra.p.locator(".metrics b").last().innerText(), "1");
+  await extra.click("設定");
+  await extra.click("立即同步");
+  await extra.p.locator(".cloud button.primary:enabled").waitFor();
+  assert.equal(payload.decks[0].logs.length, 1);
+  assert.equal(payload.decks.length, 1);
+  await extra.p.locator(".recovery summary").click();
+  await extra.see("還原前");
+  console.log(
+    "PASS hold sync, cloud version selection, restore and local safety copy",
+  );
   console.log("PASS extra review synced with unchanged daily limit");
   console.log(
     "PASS two isolated browsers: onboarding, download, offline reopen/retry, conflict copies",

@@ -22,6 +22,7 @@ export type Word = {
 };
 export const defaults = { limit: 20, retention: 90, exam: "", theme: "自動" };
 export type Personal = {
+  holds?: Record<string, string>;
   cards: Record<string, Card>;
   logs: { id: string; log: ReviewLog }[];
   settings: typeof defaults;
@@ -41,6 +42,7 @@ export function empty(name: string, words: Word[] = []): Deck {
   return {
     name,
     words,
+    holds: undefined,
     cards: {},
     logs: [],
     feed: undefined,
@@ -106,16 +108,63 @@ export async function checkpoint(
 export async function getBox(id: string): Promise<Box | undefined> {
   return db.get("personal", "auth-" + id);
 }
+export type Recovery = {
+  at: number;
+  key: string;
+  words: number;
+  logs: number;
+  decks: number;
+};
+export async function recoveryList(): Promise<Recovery[]> {
+  return (await db.get("personal", "recovery-index")) ?? [];
+}
+export async function recoveryRead(item: Recovery) {
+  const version = await db.get("personal", item.key);
+  if (!version || version.at !== item.at)
+    throw Error("版本已變動，請重新開啟設定");
+  return version.snapshot;
+}
 export async function write(
   { words, others, ...p }: Data,
   edit: boolean,
   box?: Box,
+  before?: import("./snapshots").Snapshot,
+  restoring = false,
 ) {
   const tx = db.transaction(["lexicon", "personal"], "readwrite"),
     store = tx.objectStore("personal");
   const prev = await store.get("data");
   if ((prev?.revision ?? 0) !== p.revision - 1)
     throw Error("另一個分頁已更新資料，請重新整理。");
+  // Save the previous committed state atomically with the change. Never store credentials.
+  if (before?.decks.length) {
+    const index: Recovery[] = (await store.get("recovery-index")) ?? [];
+    const at = Date.now();
+    const key = restoring
+      ? "restore-" + p.revision
+      : "daily-" + day(new Date(at));
+    if (!index.some((v) => v.key === key)) {
+      const item = {
+        key,
+        at,
+        decks: before.decks.length,
+        words: before.decks.reduce((n, d) => n + d.words.length, 0),
+        logs: before.decks.reduce((n, d) => n + d.logs.length, 0),
+      };
+      const keep: Recovery[] = [];
+      let dailyCount = 0,
+        restoreCount = 0;
+      for (const v of [item, ...index]) {
+        if (
+          v.key.startsWith("daily-") ? ++dailyCount <= 7 : ++restoreCount <= 3
+        )
+          keep.push(v);
+        else await store.delete(v.key);
+      }
+      await store.put({ at, snapshot: before }, key);
+      await store.put(keep, "recovery-index");
+    }
+  }
   const kept = new Set([p, ...others].map((d) => d.feed?.credentialId));
   for (const deck of [prev, ...(prev?.others ?? [])]) {
     const id = deck?.feed?.credentialId;
@@ -212,8 +261,25 @@ function validate(x: any): Deck {
     x.words.some((w: Word) => !ids.has(w.id))
   )
     fail();
+  if (x.holds !== undefined) {
+    if (!x.holds || typeof x.holds !== "object" || Array.isArray(x.holds))
+      fail();
+    for (const [id, value] of Object.entries(x.holds))
+      if (
+        !ids.has(id) ||
+        typeof value !== "string" ||
+        !(value === "pause" || /^\d{4}-\d{2}-\d{2}$/.test(value))
+      )
+        fail();
+  }
+  // Convert only FSRS fields. Word IDs in holds can themselves be "review" or "due".
+  function dates(record: any) {
+    for (const key of ["review", "due", "last_review"])
+      if (typeof record[key] === "string") record[key] = new Date(record[key]);
+  }
   const counts = new Map();
   for (const { id, log } of x.logs) {
+    dates(log);
     if (
       !ids.has(id) ||
       !x.cards[id] ||
@@ -225,6 +291,7 @@ function validate(x: any): Deck {
     counts.set(id, (counts.get(id) || 0) + 1);
   }
   for (const [id, c] of Object.entries<Card>(x.cards)) {
+    dates(c);
     if (
       !ids.has(id) ||
       ![0, 1, 2, 3].includes(c.state) ||
@@ -273,6 +340,7 @@ function validate(x: any): Deck {
   return {
     name: x.name,
     words,
+    holds: x.holds,
     cards: x.cards,
     logs: x.logs,
     settings: x.settings,
@@ -280,11 +348,7 @@ function validate(x: any): Deck {
   };
 }
 export function restore(s: string): Data {
-  const x = JSON.parse(s, (key, v) =>
-    ["last_review", "due", "review"].includes(key) && typeof v === "string"
-      ? new Date(v)
-      : v,
-  );
+  const x = JSON.parse(s);
 
   if (x.version === 1)
     return {

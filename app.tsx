@@ -49,6 +49,8 @@ import {
   type Word,
   type Data,
 } from "./model";
+import { snapshot, localize } from "./snapshots";
+import { RecoveryPanel, counts } from "./Recovery";
 import "./style.css";
 const installedWorker = navigator.serviceWorker?.controller;
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
@@ -287,13 +289,31 @@ function App() {
   const learned = words
     .filter((w) => cards[w.id])
     .sort((a, b) => +cards[a.id].due - +cards[b.id].due);
-  const due = learned.filter((w) => cards[w.id].due <= now);
-  const unseen = words.filter((w) => !cards[w.id]);
+  const [heldOnly, filterHeld] = useState(false);
+  const [last, remember] = useState<{
+    word: Word;
+    before?: Data["cards"][string];
+    logs: Data["logs"];
+    after: Data["logs"];
+    batch: typeof extra;
+    day: string;
+  }>();
+  function status(w: Word) {
+    const hold = data.holds?.[w.id];
+    return hold === "pause" ? "已暫停" : hold === today ? "今日隱藏" : "";
+  }
+  const eligible = useMemo(
+    () => words.filter((w) => !status(w)),
+    [words, data.holds, today],
+  );
+  const scheduled = learned.filter((w) => !status(w));
+  const due = scheduled.filter((w) => cards[w.id].due <= now);
+  const unseen = eligible.filter((w) => !cards[w.id]);
   const seed = JSON.stringify([today, data.name]);
   const fresh = useMemo(
     () =>
       daily(
-        words,
+        eligible,
         cards,
         new Set(
           logs
@@ -303,7 +323,7 @@ function App() {
         s.limit,
         seed,
       ),
-    [words, cards, logs, today, s.limit, seed],
+    [eligible, cards, logs, today, s.limit, seed],
   );
   const queue = extra
       ? extra.day === today
@@ -315,7 +335,7 @@ function App() {
     request_retention: s.retention / 100,
     enable_fuzz: false,
   });
-  const difficult = learned.filter(
+  const difficult = scheduled.filter(
     (w) =>
       cards[w.id].lapses ||
       cards[w.id].difficulty >= 7 ||
@@ -330,7 +350,7 @@ function App() {
   const countdown = s.exam
     ? Math.round((Date.parse(s.exam) - Date.parse(today)) / 86400000)
     : null;
-  async function update(p: Partial<Data>, box?: Box) {
+  async function update(p: Partial<Data>, box?: Box, restoring = false) {
     if (lock.current) {
       alert("資料儲存中，請再試一次");
       return false;
@@ -338,7 +358,7 @@ function App() {
     lock.current = true;
     try {
       const n = { ...data, ...p, revision: data.revision + 1 };
-      await write(n, !!p.words, box);
+      await write(n, !!p.words, box, snapshot(data), restoring);
       set(n);
       return true;
     } catch (e) {
@@ -399,12 +419,21 @@ function App() {
       t,
       g,
     );
+    const after = [...logs, { id: active.id, log }];
     if (
       await update({
         cards: { ...cards, [active.id]: card },
-        logs: [...logs, { id: active.id, log }],
+        logs: after,
       })
     ) {
+      remember({
+        word: active,
+        before: cards[active.id],
+        logs,
+        after,
+        day: today,
+        batch: extra,
+      });
       tick(t);
       const next = queue.find((w) => w !== active);
       open(next, "", next ? extra : undefined);
@@ -426,17 +455,81 @@ function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
+  const canUndo =
+    last &&
+    last.day === today &&
+    logs === last.after &&
+    words.includes(last.word) &&
+    !status(last.word);
+  const undo = canUndo && last && (
+    <button
+      className="undoRating"
+      onClick={async () => {
+        const t = new Date();
+        if (day(t) !== today) {
+          tick(t);
+          return;
+        }
+        const prior = { ...cards };
+        if (last.before) prior[last.word.id] = last.before;
+        else delete prior[last.word.id];
+        if (await update({ cards: prior, logs: last.logs })) {
+          remember(undefined);
+          tick(t);
+          open(last.word, "", last.batch);
+        }
+      }}
+    >
+      ↶ 復原評級 · {last.word.word}
+    </button>
+  );
+  function controls(w: Word) {
+    async function hold(value?: string) {
+      const holds = { ...data.holds };
+      if (value) holds[w.id] = value;
+      else delete holds[w.id];
+      if (
+        await update({ holds: Object.keys(holds).length ? holds : undefined })
+      ) {
+        tick(new Date());
+        if (active) navigate(0);
+      }
+    }
+    return (
+      <div className="holdActions">
+        {status(w) ? (
+          <button onClick={() => hold()}>恢復學習</button>
+        ) : (
+          <>
+            <button onClick={() => hold(day(new Date()))}>隱藏至明天</button>
+            <button onClick={() => hold("pause")}>暫停學習</button>
+          </>
+        )}
+      </div>
+    );
+  }
+  async function replaceAll(next: Partial<Data>) {
+    if (await update(next, undefined, true)) {
+      remember(undefined);
+      filterHeld(false);
+      setTier("");
+      search("");
+      filter("");
+      restart((x) => x + 1);
+      navigate(0);
+    }
+  }
   async function load(text: string, fileName: string, backup = false) {
     try {
       if (backup) {
         const n = restore(text);
         if (
-          confirm("還原將取代所有資料，私人同步須重新授權。確定繼續？") &&
-          (await update(n))
-        ) {
-          restart((x) => x + 1);
-          navigate(0);
-        }
+          confirm(
+            counts(snapshot({ ...n, revision: 1 })) +
+              "\n還原將取代所有資料並同步至已連結裝置，私人同步須重新授權。確定繼續？",
+          )
+        )
+          await replaceAll(n);
       } else {
         const rows = /\.md$/i.test(fileName)
             ? markdown(text)
@@ -502,11 +595,12 @@ function App() {
               </small>
             </button>
             <span className={cards[w.id] ? "badge due" : "badge"}>
-              {!cards[w.id]
-                ? "新單字"
-                : cards[w.id].due <= now
-                  ? "待複習"
-                  : "已學習"}
+              {status(w) ||
+                (!cards[w.id]
+                  ? "新單字"
+                  : cards[w.id].due <= now
+                    ? "待複習"
+                    : "已學習")}
             </span>
             <Sound word={w.word} />
           </div>
@@ -567,7 +661,7 @@ function App() {
       </article>
     );
   }
-  const blanks = words.filter((w) =>
+  const blanks = eligible.filter((w) =>
     w.example.toLowerCase().includes(w.word.toLowerCase()),
   );
   const examDate = s.exam ? new Date(s.exam + "T08:00:00+08:00") : now;
@@ -577,8 +671,8 @@ function App() {
   const cram =
     mode === "考前總複習" || page === 2
       ? [
-          ...learned.slice().sort((a, b) => forecast(a) - forecast(b)),
-          ...words.filter((w) => !cards[w.id]),
+          ...scheduled.slice().sort((a, b) => forecast(a) - forecast(b)),
+          ...unseen,
         ]
       : [];
   const pool =
@@ -588,7 +682,7 @@ function App() {
         ? difficult
         : mode === "例句填空"
           ? blanks
-          : words;
+          : eligible;
   const spell = mode === "單字拼寫" || mode === "例句填空";
   const card = active && (
     <>
@@ -601,6 +695,7 @@ function App() {
           <X />
         </button>
       </div>
+      {!mode && undo}
       <section className="flash">
         <div className="center">
           <h1>
@@ -686,6 +781,7 @@ function App() {
           })}
         </div>
       )}
+      {!mode && controls(active)}
       <p className="hint">
         {mode ? "練習不改變 FSRS 排程" : "空白鍵顯示答案 · 1–4 評分"}
       </p>
@@ -713,11 +809,13 @@ function App() {
           <Clock3 size={16} />
           {total
             ? "預估 " + Math.ceil(total / 4) + " 分鐘"
-            : learned.length
-              ? "下次複習 " + fmt(cards[learned[0].id].due)
-              : words.length
-                ? "可調整每日新單字上限"
-                : "新增或匯入第一個單字"}
+            : scheduled.length
+              ? "下次複習 " + fmt(cards[scheduled[0].id].due)
+              : words.length && !eligible.length
+                ? "所有單字已暫停或隱藏"
+                : words.length
+                  ? "可調整每日新單字上限"
+                  : "新增或匯入第一個單字"}
         </div>
         <div className="flex studyActions">
           {!total && unseen.length > 0 && (
@@ -729,7 +827,7 @@ function App() {
                 tick(t);
                 if (
                   day(t) !== today ||
-                  learned.some((w) => cards[w.id].due <= t)
+                  scheduled.some((w) => cards[w.id].due <= t)
                 )
                   return;
                 const batch = draw(
@@ -747,18 +845,21 @@ function App() {
           <button
             className={!total && unseen.length ? "secondary" : "primary"}
             onClick={() =>
-              total ? open(queue[0]) : navigate(words.length ? 2 : 1)
+              total ? open(queue[0]) : navigate(eligible.length ? 2 : 1)
             }
           >
             {total
               ? "開始今日複習"
-              : words.length
-                ? "自由練習"
-                : "前往匯入單字"}
+              : words.length && !eligible.length
+                ? "管理學習狀態"
+                : words.length
+                  ? "自由練習"
+                  : "前往匯入單字"}
             <ArrowRight size={20} />
           </button>
         </div>
       </div>
+      {undo}
       <section className="metrics">
         {[RotateCw, Sparkles, CheckCircle2, BookOpen].map((I, i) => (
           <div key={i}>
@@ -777,7 +878,7 @@ function App() {
           <ChevronRight size={16} />
         </button>
       </div>
-      {rows((total ? queue : learned).slice(0, 5))}
+      {rows((total ? queue : scheduled).slice(0, 5))}
     </>
   );
   const library = (
@@ -792,6 +893,17 @@ function App() {
           </button>
         </div>
       </div>
+      {(heldOnly || eligible.length < words.length) && (
+        <button
+          className="holdFilter"
+          aria-pressed={heldOnly}
+          onClick={() => filterHeld(!heldOnly)}
+        >
+          {heldOnly
+            ? "顯示全部單字"
+            : "暫停與隱藏 · " + (words.length - eligible.length)}
+        </button>
+      )}
       <div className="levelFilters">
         <input
           placeholder="搜尋單字或中文解釋"
@@ -829,6 +941,7 @@ function App() {
       {rows(
         words.filter(
           (w) =>
+            (!heldOnly || !!status(w)) &&
             (!tier ||
               (tier === "表內" ? listed(w.word) : level(w.word) === tier)) &&
             (!tag || w.tags.includes(tag)) &&
@@ -1004,6 +1117,11 @@ function App() {
         </button>
         {upload(true)}
       </section>
+      <RecoveryPanel
+        key={data.revision + "-" + cloud.versions?.account}
+        cloud={cloud.versions}
+        apply={(v) => replaceAll(localize(v, data))}
+      />
     </>
   );
   const reviews = logs.filter((l) => l.log.state !== 0);
@@ -1013,7 +1131,9 @@ function App() {
     );
     const counts = dates.map((d) =>
       future
-        ? learned.filter((w) => day(cards[w.id].due) === d).length
+        ? learned.filter(
+            (w) => data.holds?.[w.id] !== "pause" && day(cards[w.id].due) === d,
+          ).length
         : logs.filter((l) => day(l.log.review) === d).length,
     );
     return (
@@ -1096,7 +1216,7 @@ function App() {
                   ? difficult
                   : m === "例句填空"
                     ? blanks
-                    : words;
+                    : eligible;
             if (!a.length) return alert("目前沒有符合條件的單字");
             open(
               a[m === "考前總複習" ? 0 : Math.floor(Math.random() * a.length)],
@@ -1120,6 +1240,7 @@ function App() {
           update={update}
           close={(i) => {
             filter("");
+            filterHeld(false);
             setTier("");
             search("");
             manage(false);
@@ -1183,6 +1304,12 @@ function App() {
           <h1>
             {detail.word} <Sound word={detail.word} />
           </h1>
+          {controls(detail)}
+          <small>
+            {status(detail) ||
+              "暫停後可在單字庫恢復，隱藏則於臺北時間午夜解除。"}{" "}
+            · 保留原有記憶排程
+          </small>
           {definition(detail)}
         </section>
       ) : (

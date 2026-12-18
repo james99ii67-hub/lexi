@@ -42,6 +42,7 @@ export function Decks({ data, update, close }: Props) {
       i === 0 ||
       (await update({
         ...next,
+        holds: next.holds,
         feed: next.feed,
         others: decks.filter((d) => d !== next),
       }))
@@ -119,6 +120,7 @@ export function Decks({ data, update, close }: Props) {
                   ) &&
                   (await update({
                     ...others[0],
+                    holds: others[0].holds,
                     feed: others[0].feed,
                     others: others.slice(1),
                   }))

@@ -786,3 +786,37 @@ blockquote {
     margin-bottom: 0;
   }
 }
+.undoRating,
+.holdFilter {
+  background: var(--soft);
+  font-size: 14px;
+  margin-top: 8px;
+  max-width: 100%;
+}
+.holdActions {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+.holdActions button {
+  background: var(--soft);
+  flex: 1;
+  font-size: 14px;
+}
+.recovery .between {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 14px;
+}
+.recovery small {
+  display: block;
+  margin-top: 5px;
+  line-height: 1.6;
+}
+.recovery button {
+  flex-shrink: 0;
+  background: var(--soft);
+}
+.recovery button:disabled {
+  opacity: 0.5;
+}

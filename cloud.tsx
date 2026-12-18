@@ -399,7 +399,55 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
       {message && <p role="status">{message}</p>}
     </section>
   );
+  const versions =
+    client && enabled && session
+      ? {
+          account,
+          async list() {
+            const { data: rows, error } = await client
+              .from("lexi_versions")
+              .select("revision,saved_at")
+              .eq("owner", session.user.id)
+              .order("revision", { ascending: false })
+              .limit(10);
+            if (error || !rows) throw Error("無法讀取雲端版本，請檢查連線");
+            return rows as { revision: number; saved_at: string }[];
+          },
+          async readVersion(revision: number) {
+            const mark = await anchor();
+            const guard = () => {
+              if (
+                running.current ||
+                latest.current.data !== data ||
+                latest.current.session?.user.id !== session.user.id ||
+                mark?.account !== account ||
+                !same(snapshot(data), mark.base)
+              )
+                throw Error("請先完成同步，再重新選取版本");
+            };
+            guard();
+            const { data: row, error } = await client
+              .from("lexi_versions")
+              .select("payload")
+              .eq("owner", session.user.id)
+              .eq("revision", revision)
+              .single();
+            if (error || !row) throw Error("找不到此版本，請重新載入清單");
+            const current = await client
+              .from("lexi_versions")
+              .select("revision")
+              .eq("owner", session.user.id)
+              .order("revision", { ascending: false })
+              .limit(1);
+            guard();
+            if (current.error || current.data?.[0]?.revision !== mark?.revision)
+              throw Error("雲端有新進度，請先同步再試");
+            return row.payload as Snapshot;
+          },
+        }
+      : null;
   return {
+    versions,
     panel,
     signedIn: !!session,
     status: session ? (busy ? "同步中…" : message) : "",

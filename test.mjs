@@ -230,6 +230,10 @@ try {
     "6",
     "6",
   ]);
+  await p.locator(".undoRating").click();
+  await p.getByText("額外學習 · 剩餘 1 個").waitFor();
+  await click("顯示答案");
+  await click("Easy");
   await click(more);
   await amount.fill("2");
   await click(begin);
