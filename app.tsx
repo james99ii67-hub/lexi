@@ -760,27 +760,7 @@ function App() {
         >
           下一個
         </button>
-      ) : (
-        <div className="ratings">
-          {grades.map((g) => {
-            const result = engine.repeat(
-              cards[active.id] || createEmptyCard(now),
-              now,
-            )[g].card;
-            return (
-              <button key={g} onClick={() => rate(g)}>
-                <b>{["", "Again", "Hard", "Good", "Easy"][g]}</b>
-                <span>
-                  {["", "完全忘記", "勉強想起", "正確想起", "非常熟悉"][g]}
-                </span>
-                {result.scheduled_days
-                  ? result.scheduled_days + " 天"
-                  : Math.round((+result.due - +now) / 60000) + " 分鐘"}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      ) : null}
       {!mode && controls(active)}
       <p className="hint">
         {mode ? "練習不改變 FSRS 排程" : "空白鍵顯示答案 · 1–4 評分"}
@@ -1330,6 +1310,27 @@ function App() {
           ][page]
         )}
       </main>
+      {active && back && !mode && (
+        <div className="ratings">
+          {grades.map((g) => {
+            const result = engine.repeat(
+              cards[active.id] || createEmptyCard(now),
+              now,
+            )[g].card;
+            return (
+              <button key={g} onClick={() => rate(g)}>
+                <b>{["", "Again", "Hard", "Good", "Easy"][g]}</b>
+                <span>
+                  {["", "完全忘記", "勉強想起", "正確想起", "非常熟悉"][g]}
+                </span>
+                {result.scheduled_days
+                  ? result.scheduled_days + " 天"
+                  : Math.round((+result.due - +now) / 60000) + " 分鐘"}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {!active && (
         <nav>
           <div>

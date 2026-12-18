@@ -43,7 +43,38 @@ try {
   for (const t of ["Again", "Hard", "Good", "Easy"]) {
     await click("顯示答案");
     await fit();
+    if (t === "Again") {
+      const source = p.locator(".answer p").last();
+      await p.locator(".answer").evaluate(async (el) => {
+        await Promise.all(
+          el.getAnimations().map((animation) => animation.finished),
+        );
+      });
+      await source.evaluate((el) =>
+        el.append(" correspondence 來源與原例句".repeat(50)),
+      );
+      for (const [width, height] of [
+        [320, 568],
+        [393, 852],
+        [375, 812],
+      ]) {
+        await p.setViewportSize({ width, height });
+        const main = p.locator("main");
+        const bar = p.locator(".ratings");
+        await main.evaluate((el) => (el.scrollTop = 0));
+        const pane = await main.boundingBox();
+        const row = await bar.boundingBox();
+        assert.equal(pane.y + pane.height, row.y);
+        assert.equal(row.y + row.height, height);
+        await source.evaluate((el) => el.scrollIntoView({ block: "end" }));
+        const notes = await source.boundingBox();
+        assert(notes.y + notes.height <= row.y + 1);
+        assert.deepEqual(await bar.boundingBox(), row);
+        await fit();
+      }
+    }
     await click(t);
+    await p.locator(".ratings").waitFor({ state: "detached" });
   }
   await click("Lexi");
   await click("設定");

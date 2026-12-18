@@ -54,6 +54,7 @@ body {
   grid-template-columns: minmax(0, 1fr);
 }
 main,
+.ratings,
 nav > div {
   max-width: 860px;
   margin: auto;
@@ -374,8 +375,8 @@ blockquote {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 7px;
-  position: sticky;
-  bottom: calc(8px + env(safe-area-inset-bottom));
+  width: 100%;
+  padding-block: 8px calc(8px + env(safe-area-inset-bottom));
 }
 .ratings button {
   flex-direction: column;
@@ -427,6 +428,7 @@ blockquote {
 }
 @media (max-width: 620px) {
   main,
+  .ratings,
   nav > div {
     padding-inline: 16px;
   }
