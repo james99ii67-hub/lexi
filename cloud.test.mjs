@@ -161,6 +161,28 @@ try {
         d.logs.some((l) => l.id === missing.id),
     ),
   );
+  await a.c.close();
+  await b.c.close();
+  // Complete the daily quota, then sync an extra review to a fresh client.
+  payload.decks[0].settings.limit = 3;
+  revision++;
+  const extra = await device();
+  await extra.sign(true);
+  await extra.click("繼續學習新單字");
+  await extra.p.locator("dialog input").fill("1");
+  await extra.click("開始額外學習");
+  await extra.click("顯示答案");
+  await extra.click("Easy");
+  await extra.see("目前已完成");
+  await extra.click("設定");
+  await extra.click("立即同步");
+  await extra.p.locator(".cloud button.primary:enabled").waitFor();
+  assert.equal(payload.decks[0].logs.length, 4);
+  assert.equal(payload.decks[0].settings.limit, 3);
+  const other = await device();
+  await other.sign(true);
+  assert.equal(await other.p.locator(".metrics b").last().innerText(), "4");
+  console.log("PASS extra review synced with unchanged daily limit");
   console.log(
     "PASS two isolated browsers: onboarding, download, offline reopen/retry, conflict copies",
   );

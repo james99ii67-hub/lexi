@@ -85,6 +85,77 @@ function Sound({ word }: { word: string }) {
     </button>
   );
 }
+function ExtraStudy({
+  available,
+  begin,
+}: {
+  available: number;
+  begin: (count: number) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [count, select] = useState(String(Math.min(5, available)));
+  const n = Number(count);
+  return (
+    <>
+      <button className="primary" onClick={() => dialog.current?.showModal()}>
+        <Plus size={18} />
+        繼續學習新單字
+      </button>
+      <dialog ref={dialog} className="extraStudy" aria-labelledby="extraTitle">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!Number.isInteger(n) || n < 1 || n > available) return;
+            dialog.current?.close();
+            begin(n);
+          }}
+        >
+          <div className="between">
+            <h2 id="extraTitle">額外學習</h2>
+            <button
+              type="button"
+              aria-label="取消"
+              onClick={() => dialog.current?.close()}
+            >
+              <X />
+            </button>
+          </div>
+          <p>還有 {available} 個新單字，這次想學幾個？</p>
+          <div className="sourceTabs">
+            {[5, 10, 20].map((v) => (
+              <button
+                type="button"
+                key={v}
+                disabled={v > available}
+                aria-pressed={n === v}
+                onClick={() => select(String(v))}
+              >
+                +{v}
+              </button>
+            ))}
+          </div>
+          <label>
+            自訂數量
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={available}
+              required
+              value={count}
+              onChange={(e) => select(e.target.value)}
+            />
+          </label>
+          <p>
+            評分後納入 FSRS
+            排程與學習統計。中途離開會保留已評分的進度，明天的新字上限不變。
+          </p>
+          <button className="primary full">開始額外學習</button>
+        </form>
+      </dialog>
+    </>
+  );
+}
 function App() {
   const [upgrade, setUpgrade] = useState(false);
   useEffect(() => {
@@ -119,6 +190,7 @@ function App() {
     [answer, type] = useState(""),
     [period, range] = useState(7);
   const lock = useRef(false);
+  const [extra, setExtra] = useState<{ day: string; batch: Word[] }>();
   const { words, cards, settings: s, logs } = data;
   const today = day(now),
     history = logs.filter((l) => day(l.log.review) === today),
@@ -127,13 +199,16 @@ function App() {
     .filter((w) => cards[w.id])
     .sort((a, b) => +cards[a.id].due - +cards[b.id].due);
   const due = learned.filter((w) => cards[w.id].due <= now);
-  const fresh = words
-    .filter((w) => !cards[w.id])
-    .slice(
-      0,
-      Math.max(0, s.limit - history.filter((l) => l.log.state === 0).length),
-    );
-  const queue = [...due, ...fresh],
+  const unseen = words.filter((w) => !cards[w.id]);
+  const fresh = unseen.slice(
+    0,
+    Math.max(0, s.limit - history.filter((l) => l.log.state === 0).length),
+  );
+  const queue = extra
+      ? extra.day === today
+        ? extra.batch.filter((w) => !cards[w.id])
+        : []
+      : [...due, ...fresh],
     total = queue.length;
   const engine = fsrs({
     request_retention: s.retention / 100,
@@ -178,7 +253,8 @@ function App() {
     paused: !!detail || editing || examTest || manager,
     reviewing: !!active,
   });
-  function open(w?: Word, m = "") {
+  function open(w?: Word, m = "", session?: typeof extra) {
+    setExtra(session);
     start(w);
     flip(false);
     practice(m);
@@ -229,7 +305,8 @@ function App() {
       })
     ) {
       tick(t);
-      open(queue.find((w) => w !== active));
+      const next = queue.find((w) => w !== active);
+      open(next, "", next ? extra : undefined);
     }
   }
   useEffect(() => {
@@ -407,7 +484,8 @@ function App() {
     <>
       <div className="between">
         <b>
-          {mode || "今日複習"} · {mode ? "自由練習" : "剩餘 " + total + " 個"}
+          {mode || (extra ? "額外學習" : "今日複習")} ·{" "}
+          {mode ? "自由練習" : "剩餘 " + total + " 個"}
         </b>
         <button onClick={() => navigate(page)}>
           <X />
@@ -531,15 +609,40 @@ function App() {
                 ? "可調整每日新單字上限"
                 : "新增或匯入第一個單字"}
         </div>
-        <button
-          className="primary"
-          onClick={() =>
-            total ? open(queue[0]) : navigate(words.length ? 2 : 1)
-          }
-        >
-          {total ? "開始今日複習" : words.length ? "自由練習" : "前往匯入單字"}
-          <ArrowRight size={20} />
-        </button>
+        <div className="flex studyActions">
+          {!total && unseen.length > 0 && (
+            <ExtraStudy
+              key={today + data.name + ":" + unseen.length}
+              available={unseen.length}
+              begin={(count) => {
+                const t = new Date();
+                tick(t);
+                if (
+                  day(t) !== today ||
+                  learned.some((w) => cards[w.id].due <= t)
+                )
+                  return;
+                open(unseen[0], "", {
+                  day: today,
+                  batch: unseen.slice(0, count),
+                });
+              }}
+            />
+          )}
+          <button
+            className={!total && unseen.length ? "secondary" : "primary"}
+            onClick={() =>
+              total ? open(queue[0]) : navigate(words.length ? 2 : 1)
+            }
+          >
+            {total
+              ? "開始今日複習"
+              : words.length
+                ? "自由練習"
+                : "前往匯入單字"}
+            <ArrowRight size={20} />
+          </button>
+        </div>
       </div>
       <section className="metrics">
         {[RotateCw, Sparkles, CheckCircle2, BookOpen].map((I, i) => (

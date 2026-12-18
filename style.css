@@ -177,7 +177,7 @@ small,
 .primary:hover {
   background: #5544d4;
 }
-.hero button {
+.studyActions > button {
   min-width: 218px;
   height: 54px;
   box-shadow: 0 5px 13px #6154cd33;
@@ -444,7 +444,7 @@ blockquote {
   .hero em {
     font-size: 18px;
   }
-  .hero button {
+  .studyActions > button {
     min-width: 0;
     height: 48px;
     font-size: 15px;
@@ -677,4 +677,35 @@ blockquote {
   .accountTools .exam svg {
     display: none;
   }
+}
+.studyActions {
+  flex-wrap: wrap;
+}
+.studyActions > .secondary {
+  background: var(--paper);
+}
+.extraStudy {
+  width: min(390px, 92vw);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  color: var(--ink);
+  background: var(--paper);
+}
+.extraStudy::backdrop {
+  background: #10112570;
+}
+.extraStudy h2 {
+  margin: 0;
+}
+.extraStudy p {
+  line-height: 1.6;
+  font-size: 15px;
+}
+.extraStudy .sourceTabs {
+  margin-bottom: 16px;
+}
+.extraStudy button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }

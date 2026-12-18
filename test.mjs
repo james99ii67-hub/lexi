@@ -152,6 +152,78 @@ try {
   await click("統計");
   await p.getByText(/累計回想成功率\s*50%/).waitFor();
   assert.equal(await history.last().textContent(), "202/01");
+  // An offline, completed day with a small deck and one scheduled card.
+  await p.clock.setFixedTime(start);
+  await p.reload();
+  await click("設定");
+  p.on("dialog", (d) => d.accept());
+  const fixture = structuredClone(first);
+  const easy = fixture.logs.find(({ log }) => log.rating === 4);
+  fixture.logs = [easy];
+  fixture.cards = { [easy.id]: first.cards[easy.id] };
+  fixture.settings.limit = 1;
+  fixture.words = first.words.slice(0, 12);
+  await p.locator("[type=file]").setInputFiles({
+    name: "small.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(fixture)),
+  });
+  const more = "繼續學習新單字";
+  const begin = "開始額外學習";
+  const amount = p.locator("dialog input");
+  await click(more);
+  await fit();
+  assert(await p.getByText("+20", { exact: true }).isDisabled());
+  await click("+10");
+  assert.equal(await amount.inputValue(), "10");
+  await amount.fill("12");
+  await click(begin);
+  assert(await amount.isVisible());
+  await click("+5");
+  await click(begin);
+  for (let i = 0; i < 5; i++) {
+    await click("顯示答案");
+    await click("Easy");
+  }
+  await p.locator(".hero").waitFor();
+  assert.deepEqual(await p.locator(".metrics b").allTextContents(), [
+    "0",
+    "0",
+    "6",
+    "6",
+  ]);
+  await click(more);
+  await amount.fill("2");
+  await click(begin);
+  await click("顯示答案");
+  await click("Good");
+  await p.getByText("額外學習 · 剩餘 1 個").waitFor();
+  await click("Lexi");
+  await p.reload();
+  await click("設定");
+  const extra = await backup();
+  assert.deepEqual(extra.cards[easy.id], fixture.cards[easy.id]);
+  assert.deepEqual(extra.settings, fixture.settings);
+  assert.equal(new Set(extra.logs.map((l) => l.id)).size, 7);
+  assert.equal(extra.logs.length, 7);
+  assert.equal(extra.logs.at(-1).log.rating, 3);
+  await click("今日");
+  await click(more);
+  await click(begin);
+  await click("顯示答案");
+  await p.clock.setFixedTime(new Date(+start + 86400000));
+  await click("Easy");
+  await p.locator(".hero").waitFor();
+  assert.deepEqual(await p.locator(".metrics b").allTextContents(), [
+    "1",
+    "1",
+    "0",
+    "7",
+  ]);
+  assert.equal(await p.getByText(more).count(), 0);
+  console.log(
+    "PASS extra study: presets, custom count, exit, offline persistence and rollover",
+  );
   console.log("PASS");
 } finally {
   await browser.close();
