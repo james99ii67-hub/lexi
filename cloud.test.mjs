@@ -24,8 +24,32 @@ const session = {
   token_type: "bearer",
   user,
 };
+let reminder;
 async function device() {
   const c = await browser.newContext({ viewport: { width: 375, height: 812 } });
+  await c.addInitScript(() => {
+    let sub = null;
+    Object.defineProperty(Notification, "permission", { get: () => "granted" });
+    PushManager.prototype.getSubscription = async () => sub;
+    PushManager.prototype.subscribe = async (options) => {
+      if (
+        options.applicationServerKey.length !== 65 ||
+        !options.userVisibleOnly
+      )
+        throw Error("invalid options");
+      sub = {
+        endpoint: "https://web.push.apple.com/mock",
+        toJSON() {
+          return { endpoint: this.endpoint };
+        },
+        async unsubscribe() {
+          sub = null;
+          return true;
+        },
+      };
+      return sub;
+    };
+  });
   const p = await c.newPage();
   p.setDefaultTimeout(9000);
   p.on("pageerror", (e) => console.log(e.message));
@@ -36,7 +60,24 @@ async function device() {
     const path = target.pathname;
     if (path === "/auth/v1/verify" || path === "/auth/v1/token") json = session;
     else if (path === "/auth/v1/user") json = user;
-    else if (path.startsWith("/rest/")) {
+    else if (path.endsWith("/lexi-reminders")) {
+      assert.equal(
+        req.headers().authorization,
+        "Bearer " + session.access_token,
+      );
+      const data = req.postDataJSON();
+      if (data.action === "key") json = { publicKey: "B" + "A".repeat(86) };
+      if (data.action === "save") {
+        reminder = data;
+        json = { ok: true };
+      }
+      if (data.action === "status") json = { enabled: !!reminder, ...reminder };
+      if (data.action === "test") json = { result: "sent" };
+      if (data.action === "off") {
+        reminder = undefined;
+        json = { ok: true };
+      }
+    } else if (path.startsWith("/rest/")) {
       if (req.headers().authorization !== "Bearer " + session.access_token)
         throw Error("missing auth");
       if (path.endsWith("lexi_versions")) {
@@ -112,6 +153,23 @@ try {
   await a.rate("Easy");
   await a.click("設定");
   await a.sign();
+  await a.p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await a.click("開啟每日提醒");
+  await a.see("已儲存，每天 20:00");
+  assert.equal(reminder.minute, 1200);
+  await a.p.locator("input[type=time]").fill("19:35");
+  await a.click("儲存提醒設定");
+  await a.see("已儲存，每天 19:35");
+  assert.equal(reminder.minute, 1175);
+  await a.click("今日");
+  await a.click("設定");
+  await a.click("發送測試通知");
+  await a.see("測試已送交");
+  assert.equal(await a.p.locator("input[type=time]").inputValue(), "19:35");
+  await a.click("關閉提醒");
+  await a.see("已關閉此裝置");
+  assert.equal(reminder, undefined);
+  console.log("PASS simulated subscription, time, test and unsubscribe");
   assert.equal(revision, 1);
   assert.equal(payload.decks[0].logs.length, 1);
   const b = await device();

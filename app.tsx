@@ -1035,6 +1035,7 @@ function App() {
     <>
       <h2>設定</h2>
       {cloud.panel}
+      {cloud.reminders}
       <section>
         <form
           key={JSON.stringify(s)}

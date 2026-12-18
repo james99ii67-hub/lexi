@@ -1,3 +1,4 @@
+import { Reminders, stopReminders } from "./Reminders";
 import { useState, useEffect, useRef } from "react";
 import { Cloud, RefreshCw } from "lucide-react";
 import { createClient, type Session } from "@supabase/supabase-js";
@@ -271,6 +272,11 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
             disabled={busy}
             onClick={() =>
               authenticate(async () => {
+                try {
+                  await stopReminders(client);
+                } catch {
+                  show("無法關閉提醒，請稍後重試或從系統設定關閉通知。");
+                }
                 const result = await client.auth.signOut({ scope: "local" });
                 show("");
                 send("");
@@ -449,6 +455,20 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
   return {
     versions,
     panel,
+    reminders:
+      client && enabled && session ? (
+        <Reminders
+          key={account}
+          client={client}
+          current={data.name}
+          names={[data.name, ...data.others.map((d) => d.name)]}
+        />
+      ) : (
+        <section>
+          <h3>每日學習提醒</h3>
+          <p>請先登入並啟用雲端同步，即可在此裝置設定提醒。</p>
+        </section>
+      ),
     signedIn: !!session,
     status: session ? (busy ? "同步中…" : message) : "",
   };

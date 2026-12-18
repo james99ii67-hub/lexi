@@ -820,3 +820,19 @@ blockquote {
 .recovery button:disabled {
   opacity: 0.5;
 }
+.reminders h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reminders button:disabled {
+  opacity: 0.5;
+}
+.reminders p {
+  line-height: 1.6;
+}
+.reminders input[type="time"] {
+  min-height: 48px;
+  max-width: 100%;
+  appearance: none;
+}
