@@ -142,10 +142,12 @@ try {
   );
   // A restored remote backup lacks a word just reviewed offline on B.
   await b.c.setOffline(true);
+  await b.click("今日");
+  const nextWord = await b.p.locator(".entry strong").first().innerText();
   await b.rate("Easy");
   await b.see("離線中");
   const deck = payload.decks[0];
-  const missing = deck.words.find((w) => !deck.cards[w.id]);
+  const missing = deck.words.find((w) => w.word === nextWord);
   deck.words = deck.words.filter((w) => w.id !== missing.id);
   const restoredRevision = ++revision;
   await b.c.setOffline(false);

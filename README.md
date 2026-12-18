@@ -48,3 +48,11 @@ iPhone 建議用 Safari 在正式 HTTPS 網址選「分享 → 加入主畫面�
 - model.tsx 以 IndexedDB v1 的 lexicon 和 personal 分開存單字、個人資料。每次評分原子寫入卡片及歷史，以 revision 偵測分頁衝突。完整備份 v2 會包含所有庫和連結。還原支援 v1 與 v2，會取代目前所有庫。舊版資料首次寫入自動轉換。時區固定 UTC+8，依實際到期時刻選卡，每五秒與回到前景時更新。
 - app.tsx 以 ts-fsrs 5.2.3 repeat 預覽、next 寫入，停用隨機間隔擾動，預設保留率 90%。retrievability 即時計算。一般練習不寫入正式歷史。考前模式以學測當天臺北上午八點估算回想率，由低至高排列已學卡，再帶入新字。未設定日期或已過期則以當下估算。Questions.tsx 是八道原創練習題，錯題限當輪重練。未使用付費 AI。
 - 研究參考 https://github.com/ankitects/anki 的 rslib/src/scheduler/states/review.rs （AGPL-3.0-or-later），以及 https://github.com/open-spaced-repetition/fsrs4anki 的 fsrs4anki_scheduler.js （MIT）。僅研究評分及狀態，沒有移植兩者程式。實際排程函式庫 https://github.com/open-spaced-repetition/ts-fsrs （MIT），版本由 package-lock.json 鎖定。相依授權見 public/NOTICE.txt。
+
+## 大考中心詞彙分級與抽字
+
+`ceec.json` 取自財團法人大學入學考試中心基金會《高中英文參考詞彙表》111 學年度起適用（民國 109 年 7 月），書內頁 53–103。原詞表著作權屬該基金會，僅供非營利使用，轉載請註明出處，營利用途須事先取得書面授權。
+
+6,008 個詞條依級別存放，斜線與括號明列的形式一併比對，同形詞取最低級別。以英文字形判斷，未區分個別詞義。可能相關字只做提示。私人詞庫、備份與 FSRS 資料格式不需修改。
+
+每日新字與每輪額外學習優先抽取至少 75% 的表內字（無條件進位），其餘從全部剩餘候選字抽取。表內字不足就全部取用。先處理到期卡，複習不占新字額度。依臺北日期、詞庫名稱和穩定 ID 重現當日順序。更名、增刪詞條或更改上限可能改變尚未學習的清單。

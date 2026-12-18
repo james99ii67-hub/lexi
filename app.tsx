@@ -3,7 +3,16 @@ import type { Box } from "./privateFeed";
 import { markdown } from "./markdown";
 import { Decks, Switch, Sync } from "./Decks";
 import { Questions } from "./Questions";
-import { useState, useEffect, useRef } from "react";
+import {
+  attribution,
+  daily,
+  draw,
+  groups,
+  level,
+  listed,
+  related,
+} from "./ceec";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { fsrs, createEmptyCard } from "ts-fsrs";
 import {
@@ -86,7 +95,43 @@ function Sound({ word }: { word: string }) {
     </button>
   );
 }
-function SourceProgress({ words, learned }: { words: Word[]; learned: Word[] }) {
+function LevelProgress({ words, cards }: Pick<Data, "words" | "cards">) {
+  const counts = groups.map((label) => {
+    const items = words.filter((w) => level(w.word) === label);
+    return {
+      label,
+      total: items.length,
+      done: items.filter((w) => cards[w.id]).length,
+    };
+  });
+  return (
+    <details className="levelProgress">
+      <summary>大考中心詞彙分級</summary>
+      <div className="between">
+        <b>表內 {words.filter((w) => listed(w.word)).length} 筆</b>
+        <small>已學 / 總數</small>
+      </div>
+      {counts.map(({ label, total, done }) => (
+        <div className="flex levelLine" key={label}>
+          <b>{label}</b>
+          <progress aria-label={label} value={done} max={total || 1} />
+          <span>
+            {done} / {total}
+          </span>
+        </div>
+      ))}
+      <p>依官方詞條比對，重複字形取較低級別。表外字與片語仍可抽到。</p>
+      <small>{attribution}</small>
+    </details>
+  );
+}
+function SourceProgress({
+  words,
+  learned,
+}: {
+  words: Word[];
+  learned: Word[];
+}) {
   const [expanded, toggle] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const sources = new Map<string, { total: number; done: number }>();
@@ -224,6 +269,7 @@ function App() {
     [page, go] = useState(returning ? 4 : 0),
     [now, tick] = useState(new Date()),
     [query, search] = useState(""),
+    [tier, setTier] = useState(""),
     [tag, filter] = useState(""),
     [active, start] = useState<Word>(),
     [back, flip] = useState(false),
@@ -243,9 +289,21 @@ function App() {
     .sort((a, b) => +cards[a.id].due - +cards[b.id].due);
   const due = learned.filter((w) => cards[w.id].due <= now);
   const unseen = words.filter((w) => !cards[w.id]);
-  const fresh = unseen.slice(
-    0,
-    Math.max(0, s.limit - history.filter((l) => l.log.state === 0).length),
+  const seed = JSON.stringify([today, data.name]);
+  const fresh = useMemo(
+    () =>
+      daily(
+        words,
+        cards,
+        new Set(
+          logs
+            .filter((l) => l.log.state === 0 && day(l.log.review) === today)
+            .map((l) => l.id),
+        ),
+        s.limit,
+        seed,
+      ),
+    [words, cards, logs, today, s.limit, seed],
   );
   const queue = extra
       ? extra.day === today
@@ -395,6 +453,7 @@ function App() {
           (await update({ words: merged }))
         ) {
           filter("");
+          setTier("");
           search("");
           navigate(1);
         }
@@ -435,6 +494,9 @@ function App() {
               }}
             >
               <strong>{w.word}</strong>
+              {page === 1 && (
+                <span className="levelBadge">{level(w.word)}</span>
+              )}
               <small>
                 {w.pos}　{w.meaning}
               </small>
@@ -455,11 +517,16 @@ function App() {
   }
   function definition(w: Word) {
     const c = cards[w.id];
+    const base = related(w.word);
     return (
       <article className="answer">
         <h3>
           <small>{w.pos}</small> {w.meaning}
         </h3>
+        <small>
+          大考中心 · {level(w.word)}
+          {base && "　可能相關字 " + base + "（" + level(base) + "）"}
+        </small>
         <blockquote>
           {w.example}
           <br />
@@ -665,9 +732,14 @@ function App() {
                   learned.some((w) => cards[w.id].due <= t)
                 )
                   return;
-                open(unseen[0], "", {
+                const batch = draw(
+                  unseen,
+                  count,
+                  seed + "/extra/" + unseen.length,
+                );
+                open(batch[0], "", {
                   day: today,
-                  batch: unseen.slice(0, count),
+                  batch,
                 });
               }}
             />
@@ -720,13 +792,28 @@ function App() {
           </button>
         </div>
       </div>
-      <div className="flex">
+      <div className="levelFilters">
         <input
           placeholder="搜尋單字或中文解釋"
           value={query}
           onChange={(e) => search(e.target.value)}
         />
-        <select value={tag} onChange={(e) => filter(e.target.value)}>
+        <select
+          aria-label="詞彙等級"
+          value={tier}
+          onChange={(e) => setTier(e.target.value)}
+        >
+          <option value="">全部等級</option>
+          <option value="表內">表內全部</option>
+          {groups.map((g) => (
+            <option key={g}>{g}</option>
+          ))}
+        </select>
+        <select
+          aria-label="分類"
+          value={tag}
+          onChange={(e) => filter(e.target.value)}
+        >
           <option value="">全部分類</option>
           {[...new Set(words.flatMap((w) => w.tags))].map((t) => (
             <option key={t}>{t}</option>
@@ -742,6 +829,8 @@ function App() {
       {rows(
         words.filter(
           (w) =>
+            (!tier ||
+              (tier === "表內" ? listed(w.word) : level(w.word) === tier)) &&
             (!tag || w.tags.includes(tag)) &&
             (w.word + " " + w.meaning)
               .toLowerCase()
@@ -888,7 +977,10 @@ function App() {
           </label>
           <button className="primary">儲存設定</button>
         </form>
-        <p>以臺北時間午夜換日。保留率將從下次評分起生效。</p>
+        <p>
+          每日與額外新字優先抽取至少 75%
+          表內字（無條件進位），不足時由其他新字補足。到期複習另計。以臺北時間午夜換日。保留率將從下次評分起生效。
+        </p>
       </section>
       <section>
         <h3>本機資料</h3>
@@ -968,6 +1060,7 @@ function App() {
           　熟練（穩定度 ≥ 21 天）
           {learned.filter((w) => cards[w.id].stability >= 21).length}
         </p>
+        <LevelProgress key={"level" + data.name} words={words} cards={cards} />
         <SourceProgress key={data.name} words={words} learned={learned} />
       </section>
       <h2>易忘單字</h2>
@@ -1027,6 +1120,7 @@ function App() {
           update={update}
           close={(i) => {
             filter("");
+            setTier("");
             search("");
             manage(false);
             navigate(i);

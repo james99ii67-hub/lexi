@@ -162,7 +162,10 @@ try {
   fixture.logs = [easy];
   fixture.cards = { [easy.id]: first.cards[easy.id] };
   fixture.settings.limit = 1;
-  fixture.words = first.words.slice(0, 12);
+  fixture.words = [
+    first.words.find((w) => w.id === easy.id),
+    ...first.words.filter((w) => w.id !== easy.id).slice(0, 11),
+  ];
   for (const [i, word] of fixture.words.entries())
     word.source = "學測英文第 " + i + " 題｜" + "例句與近義詞辨析".repeat(8);
   await p.locator("[type=file]").setInputFiles({
@@ -174,7 +177,24 @@ try {
   const begin = "開始額外學習";
   const amount = p.locator("dialog input");
   await p.locator(".hero").waitFor();
+  await click("單字庫");
+  const tiers = p.getByLabel("詞彙等級");
+  await tiers.selectOption("表內");
+  const listedCount = await p.locator(".levelBadge").count();
+  assert(listedCount > 0);
+  await tiers.selectOption("表外");
+  const outsideCount = await p.locator(".levelBadge").count();
+  await tiers.selectOption("片語");
+  assert.equal(
+    listedCount + outsideCount + (await p.locator(".levelBadge").count()),
+    12,
+  );
+  await tiers.selectOption("");
   await click("統計");
+  await click("大考中心詞彙分級");
+  await p.getByText("表內 " + listedCount + " 筆", { exact: true }).waitFor();
+  await fit();
+  await click("大考中心詞彙分級");
   const sources = p.locator(".sourceProgress button");
   const entries = p.locator("#sourceList p");
   assert.equal(await sources.getAttribute("aria-expanded"), "false");
