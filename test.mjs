@@ -183,6 +183,16 @@ try {
   await click("統計");
   await p.getByText(/累計回想成功率\s*50%/).waitFor();
   assert.equal(await history.last().textContent(), "202/01");
+  const weakToggle = p.locator("button[aria-controls=weakList]");
+  assert.equal(await weakToggle.getAttribute("aria-expanded"), "false");
+  await weakToggle.click();
+  const weakRows = p.locator("#weakList .row");
+  assert((await weakRows.count()) > 0);
+  assert(
+    (await weakToggle.innerText()).includes((await weakRows.count()) + " 個"),
+  );
+  await weakToggle.click();
+  assert.equal(await weakRows.count(), 0);
   // An offline, completed day with a small deck and one scheduled card.
   await p.clock.setFixedTime(start);
   await p.reload();
@@ -226,7 +236,7 @@ try {
   await p.getByText("表內 " + listedCount + " 筆", { exact: true }).waitFor();
   await fit();
   await click("大考中心詞彙分級");
-  const sources = p.locator(".sourceProgress button");
+  const sources = p.locator("button[aria-controls=sourceList]");
   const entries = p.locator("#sourceList p");
   assert.equal(await sources.getAttribute("aria-expanded"), "false");
   await sources.click();
@@ -239,6 +249,9 @@ try {
   assert.equal(await entries.count(), 0);
   const weak = await p.getByText("易忘單字", { exact: true }).boundingBox();
   assert(weak.y > 0 && weak.y < 710);
+  await weakToggle.click();
+  await p.locator("#weakList p").waitFor();
+  await weakToggle.click();
   await click("今日");
   await click(more);
   await fit();

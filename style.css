@@ -722,10 +722,10 @@ blockquote {
   opacity: 0.45;
   cursor: default;
 }
-.sourceProgress {
+.statsDisclosure {
   scroll-margin-top: env(safe-area-inset-top);
 }
-.sourceProgress h3 {
+.statsDisclosure h3 {
   position: sticky;
   top: env(safe-area-inset-top);
   z-index: 1;
@@ -733,20 +733,26 @@ blockquote {
   background: var(--paper);
   border-top: 1px solid var(--line);
 }
-.sourceProgress button {
+.statsDisclosure > h3 button {
   width: 100%;
   justify-content: space-between;
   padding: 8px 0;
   color: var(--ink);
 }
-.sourceProgress span {
+.statsDisclosure > h3 span {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 4px;
   font-size: 15px;
   color: var(--purple);
 }
-.sourceProgress [aria-expanded="true"] svg {
+#weakList .rows {
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.statsDisclosure > h3 [aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
 .levelFilters {

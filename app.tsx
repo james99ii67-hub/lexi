@@ -128,30 +128,25 @@ function LevelProgress({ words, cards }: Pick<Data, "words" | "cards">) {
     </details>
   );
 }
-function SourceProgress({
-  words,
-  learned,
+function StatsDisclosure({
+  title,
+  id,
+  count,
+  children,
 }: {
-  words: Word[];
-  learned: Word[];
+  title: string;
+  id: string;
+  count?: number;
+  children: () => React.ReactNode;
 }) {
   const [expanded, toggle] = useState(false);
   const container = useRef<HTMLDivElement>(null);
-  const sources = new Map<string, { total: number; done: number }>();
-  if (expanded) {
-    for (const { source } of words) {
-      const counts = sources.get(source) ?? { total: 0, done: 0 };
-      counts.total++;
-      sources.set(source, counts);
-    }
-    for (const { source } of learned) sources.get(source)!.done++;
-  }
   return (
-    <div className="sourceProgress" ref={container}>
+    <div className="statsDisclosure" ref={container}>
       <h3>
         <button
           aria-expanded={expanded}
-          aria-controls="sourceList"
+          aria-controls={id}
           onClick={() => {
             const block = container.current;
             if (expanded && block && block.getBoundingClientRect().top < 0)
@@ -159,21 +154,43 @@ function SourceProgress({
             toggle(!expanded);
           }}
         >
-          來源進度
+          <b>{title}</b>
+          {count !== undefined && <small>{count} 個</small>}
           <span>
             {expanded ? "收起" : "展開"}
             <ChevronDown size={18} aria-hidden="true" />
           </span>
         </button>
       </h3>
-      <div id="sourceList" hidden={!expanded}>
-        {[...sources].map(([source, counts]) => (
-          <p key={source}>
-            {source || "未分類"}　{counts.done} / {counts.total}
-          </p>
-        ))}
+      <div id={id} hidden={!expanded}>
+        {expanded && children()}
       </div>
     </div>
+  );
+}
+function SourceProgress({
+  words,
+  learned,
+}: {
+  words: Word[];
+  learned: Word[];
+}) {
+  const sources = new Map<string, { total: number; done: number }>();
+
+  for (const { source } of words) {
+    const counts = sources.get(source) ?? { total: 0, done: 0 };
+    counts.total++;
+    sources.set(source, counts);
+  }
+  for (const { source } of learned) sources.get(source)!.done++;
+  return (
+    <>
+      {[...sources].map(([source, counts]) => (
+        <p key={source}>
+          {source || "未分類"}　{counts.done} / {counts.total}
+        </p>
+      ))}
+    </>
   );
 }
 function ExtraStudy({
@@ -1164,10 +1181,18 @@ function App() {
           {learned.filter((w) => cards[w.id].stability >= 21).length}
         </p>
         <LevelProgress key={"level" + data.name} words={words} cards={cards} />
-        <SourceProgress key={data.name} words={words} learned={learned} />
+        <StatsDisclosure key={data.name} title="來源進度" id="sourceList">
+          {() => <SourceProgress words={words} learned={learned} />}
+        </StatsDisclosure>
+        <StatsDisclosure
+          key={"weak-" + data.name}
+          title="易忘單字"
+          id="weakList"
+          count={difficult.length}
+        >
+          {() => rows(difficult)}
+        </StatsDisclosure>
       </section>
-      <h2>易忘單字</h2>
-      {rows(difficult)}
     </>
   );
   const quiz = examTest ? (
