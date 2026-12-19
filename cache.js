@@ -16,8 +16,8 @@ const html = fs.readFileSync(dir + "/index.html", "utf8");
 fs.writeFileSync(
   dir + "/index.html",
   html.replace(
-    '<html lang="zh-Hant-TW">',
-    '<html lang="zh-Hant-TW"><meta http-equiv="Content-Security-Policy" content="' +
+    "<head>",
+    '<head><meta http-equiv="Content-Security-Policy" content="' +
       policy +
       '">',
   ),
