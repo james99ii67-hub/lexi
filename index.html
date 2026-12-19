@@ -6,6 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
+    <link rel="stylesheet" href="./launch.css" />
     <title>Lexi · 學測英文</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
@@ -13,6 +14,15 @@
     <link rel="icon" href="./icon.png" />
   </head>
   <body>
+    <div id="launch" aria-hidden="true">
+      <div class="launchMark">
+        <svg viewBox="0 0 96 96" width="96" height="96">
+          <path d="M46 27Q40 21 32 21H21Q16 21 16 26V66Q16 71 21 71H32Q40 71 46 77Z" />
+          <path d="M50 27Q56 21 64 21H75Q80 21 80 26V66Q80 71 75 71H64Q56 71 50 77Z" />
+        </svg>
+      </div>
+      <strong>Lexi</strong>
+    </div>
     <div id="root"></div>
     <script type="module" src="./app.tsx"></script>
   </body>

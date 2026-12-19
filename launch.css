@@ -1,0 +1,103 @@
+/* Render the opening book while the module and local vocabulary load. */
+#launch {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--bg, #f6f7fb);
+  color: var(--ink, #202238);
+  overflow: hidden;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) #launch {
+    background: #11121d;
+    color: #f7f6ff;
+  }
+}
+.launchMark {
+  position: relative;
+  top: -24px;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 30px;
+  background: linear-gradient(150deg, #978aff, #6959ea 48%, #4934ca);
+  box-shadow:
+    inset 0 2px 3px #ffffff80,
+    inset 0 -3px 5px #32169755,
+    0 15px 36px -9px #5943d957;
+  animation: arrive 440ms cubic-bezier(0.2, 0.85, 0.25, 1.18) both;
+}
+.launchMark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    116deg,
+    transparent 30%,
+    #ffffff45,
+    transparent 70%
+  );
+  animation: glint 680ms 140ms ease-in-out both;
+}
+.launchMark svg {
+  fill: white;
+  perspective: 180px;
+}
+.launchMark path {
+  transform-origin: center;
+  animation: unfold 500ms 150ms cubic-bezier(0.18, 0.74, 0.3, 1) both;
+}
+.launchMark path:last-child {
+  animation-delay: 205ms;
+  --angle: 86deg;
+}
+#launch strong {
+  position: absolute;
+  top: calc(50% + 39px);
+  font:
+    bold 36px Arial,
+    sans-serif;
+  letter-spacing: -1.8px;
+  animation: lettering 310ms 480ms ease-out both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+}
+@keyframes unfold {
+  from {
+    transform: perspective(150px) rotateY(var(--angle, -86deg));
+    fill: #c3bafa;
+  }
+}
+@keyframes glint {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes lettering {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #launch *,
+  .launchMark::after {
+    animation: none;
+  }
+  .launchMark::after {
+    display: none;
+  }
+}
+/* The flying book occupies the header icon's place until the handoff. */
+#launch + #root .brand svg {
+  visibility: hidden;
+}

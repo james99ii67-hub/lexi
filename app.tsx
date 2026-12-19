@@ -12,7 +12,7 @@ import {
   listed,
   related,
 } from "./ceec";
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { fsrs, createEmptyCard } from "ts-fsrs";
 import {
@@ -52,6 +52,7 @@ import {
 import { snapshot, localize } from "./snapshots";
 import { RecoveryPanel, counts } from "./Recovery";
 import "./style.css";
+import { finishLaunch } from "./launch";
 const installedWorker = navigator.serviceWorker?.controller;
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   navigator.serviceWorker
@@ -247,6 +248,7 @@ function ExtraStudy({
   );
 }
 function App() {
+  useLayoutEffect(finishLaunch, []);
   const [upgrade, setUpgrade] = useState(false);
   useEffect(() => {
     if (!installedWorker) return;
@@ -400,7 +402,7 @@ function App() {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = s.theme;
   }, [s.theme]);
   useEffect(() => {
