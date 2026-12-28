@@ -1,3 +1,4 @@
+import { fsrs, createEmptyCard } from "ts-fsrs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const url = "http://127.0.0.1:4173/cloud-dist/";
@@ -49,6 +50,33 @@ async function device() {
       };
       return sub;
     };
+  });
+  let notify;
+  await c.routeWebSocket("wss://lexitest.supabase.co/**", (socket) => {
+    socket.onMessage((message) => {
+      const [join, ref, topic, event, body] = JSON.parse(message);
+      const send = (name, data, reply = null) =>
+        socket.send(JSON.stringify([join, reply, topic, name, data]));
+      const response = {};
+      if (event === "phx_join") {
+        const [filter] = body.config.postgres_changes;
+        assert.equal(filter.filter, "owner=eq." + user.id);
+        assert.equal(filter.table, "lexi_versions");
+        response.postgres_changes = [{ ...filter, id: 42 }];
+        notify = () =>
+          send("postgres_changes", {
+            ids: [42],
+            data: {
+              type: "INSERT",
+              schema: "public",
+              table: "lexi_versions",
+              columns: [],
+              record: { owner: user.id, revision },
+            },
+          });
+      }
+      send("phx_reply", { status: "ok", response }, ref);
+    });
   });
   const p = await c.newPage();
   p.setDefaultTimeout(9000);
@@ -145,7 +173,7 @@ async function device() {
     await click("Lexi");
   };
   await p.goto(url);
-  return { p, c, click, see, sign, rate };
+  return { p, c, click, see, sign, rate, notify: () => notify() };
 }
 try {
   const a = await device();
@@ -198,7 +226,7 @@ try {
   await b.c.setOffline(false);
   await b.see("已同步 ·");
   assert.equal(payload.decks[0].logs.length, 2);
-  await a.click("立即同步");
+  a.notify();
   await a.click("今日");
   await a.p.waitForFunction(
     () =>
@@ -215,14 +243,32 @@ try {
   await a.click("設定");
   await a.click("立即同步");
   await b.c.setOffline(false);
-  await b.see("兩台裝置有衝突");
-  await b.click("設定");
-  await b.click("保留兩份");
   await b.see("已同步 ·");
-  assert.equal(payload.decks.length, 2);
+  assert.equal(payload.decks.length, 1);
+  const merged = payload.decks[0];
+  assert.equal(merged.logs.length, 4);
+  const [good, hard] = merged.logs.slice(-2);
+  assert.equal(good.id, hard.id);
+  assert.notEqual(good.eventId, hard.eventId);
+  const engine = fsrs({ request_retention: 0.9, enable_fuzz: false });
+  const first = engine.next(
+    createEmptyCard(new Date(good.log.review)),
+    new Date(good.log.review),
+    3,
+  );
+  const expected = engine.next(first.card, new Date(hard.log.review), 2);
   assert.deepEqual(
-    payload.decks.map((d) => d.logs.length),
-    [3, 3],
+    merged.cards[hard.id],
+    JSON.parse(JSON.stringify(expected.card)),
+  );
+  await b.click("設定");
+  await b.p.locator(".recovery summary").click();
+  await b.see("同步前");
+  await b.click("立即同步");
+  await b.p.locator(".cloud button.primary:enabled").waitFor();
+  assert.equal(payload.decks[0].logs.length, 4);
+  console.log(
+    "PASS two offline ratings on the same word, FSRS replay and sync backup",
   );
   // A restored remote backup lacks a word just reviewed offline on B.
   await b.c.setOffline(true);
@@ -236,6 +282,7 @@ try {
   const restoredRevision = ++revision;
   await b.c.setOffline(false);
   await b.see("兩台裝置有衝突");
+  await b.see(missing.word + " ·");
   assert.equal(revision, restoredRevision);
   await b.click("設定");
   await b.click("保留兩份");
@@ -263,7 +310,7 @@ try {
   await extra.click("設定");
   await extra.click("立即同步");
   await extra.p.locator(".cloud button.primary:enabled").waitFor();
-  assert.equal(payload.decks[0].logs.length, 4);
+  assert.equal(payload.decks[0].logs.length, 5);
   assert.equal(payload.decks[0].settings.limit, 3);
   const other = await device();
   await other.sign(true);

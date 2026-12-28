@@ -1,3 +1,4 @@
+import { createEmptyCard, fsrs, type Grade } from "ts-fsrs";
 import { restore, current, type Data, type Deck } from "./model";
 export type Snapshot = { schema: 1; decks: Deck[] };
 export type Anchor = {
@@ -53,33 +54,133 @@ function history(d: Deck | undefined, id: string) {
   if (!d?.cards[id]) return undefined;
   return { card: d.cards[id], logs: d.logs.filter((l) => l.id === id) };
 }
+type Reviews = Deck["logs"];
+type Review = Reviews[number];
+
+function mergeHistory(
+  base: Deck | undefined,
+  local: Deck,
+  remote: Deck,
+  id: string,
+  retention: number,
+) {
+  const prior = history(base, id);
+  const a = history(local, id);
+  const b = history(remote, id);
+  if (same(a, b) || same(b, prior) || same(a, prior)) return pick(prior, a, b);
+  if (!a || !b) throw Error("一邊移除了複習紀錄");
+  const common = prior?.logs ?? [];
+  const events = new Map<number, Review>();
+  const identities = new Map<string, number>();
+  for (const event of common) {
+    if (event.eventId) identities.set(event.eventId, +event.log.review);
+  }
+  for (const branch of [a, b]) {
+    if (
+      !same(branch.logs.slice(0, common.length), common) ||
+      branch.logs.length === common.length
+    )
+      throw Error("複習歷史曾被修改或還原");
+    let last = +(prior?.card.last_review ?? 0);
+    for (const event of branch.logs.slice(common.length)) {
+      const time = +event.log.review;
+      if (time <= last) throw Error("複習時間順序異常");
+      last = time;
+      const other = events.get(time);
+      if (event.eventId) {
+        const known = identities.get(event.eventId);
+        if (known !== undefined && known !== time)
+          throw Error("同一筆評級有不同時間");
+        identities.set(event.eventId, time);
+      }
+      if (
+        other &&
+        (other.log.rating !== event.log.rating ||
+          other.eventId !== event.eventId ||
+          other.retention !== event.retention)
+      )
+        throw Error("同一時間有不同的複習紀錄");
+      events.set(time, event);
+    }
+  }
+  // Preserve the common FSRS state and replay just the new attempts.
+  let card = prior?.card;
+  const logs = [...common];
+  for (const [time, event] of [...events].sort(([x], [y]) => x - y)) {
+    const date = new Date(time);
+    const engine = fsrs({
+      request_retention: (event.retention ?? retention) / 100,
+      enable_fuzz: false,
+    });
+    const result = engine.next(
+      card ?? createEmptyCard(date),
+      date,
+      event.log.rating as Grade,
+    );
+    card = result.card;
+    logs.push({ ...event, log: result.log });
+  }
+  if (!card) throw Error("缺少複習紀錄");
+  return { card, logs };
+}
+
+function mergeSettings(base: Deck | undefined, a: Deck, b: Deck) {
+  const labels = {
+    limit: "每日新字上限",
+    retention: "目標保留率",
+    theme: "外觀",
+    exam: "學測日期",
+  };
+  const settings = { ...a.settings };
+  function merge<K extends keyof typeof settings>(key: K) {
+    try {
+      settings[key] = pick(
+        base?.settings[key],
+        a.settings[key],
+        b.settings[key],
+      )!;
+    } catch {
+      throw Error("兩邊都更改了「" + labels[key] + "」");
+    }
+  }
+  for (const key of Object.keys(labels) as (keyof typeof labels)[]) merge(key);
+  return settings;
+}
 function mergeDeck(base: Deck | undefined, a: Deck, b: Deck): Deck {
   const words: Deck["words"] = [],
     cards: Deck["cards"] = {},
     logs: Deck["logs"] = [];
+  const settings = mergeSettings(base, a, b);
   const index = (d?: Deck) => new Map(d?.words.map((w) => [w.id, w]));
   const [old, left, right] = [base, a, b].map(index);
   const holds: Record<string, string> = {};
   const names = new Set<string>();
   for (const id of new Set([...left.keys(), ...right.keys()])) {
-    const word = pick(old.get(id), left.get(id), right.get(id));
-    // A restored backup can omit a word reviewed on the other device.
-    // Resolve the history before accepting removal of that word.
-    const h = pick(history(base, id), history(a, id), history(b, id));
-    const hold = pick(base?.holds?.[id], a.holds?.[id], b.holds?.[id]);
-    if (hold) holds[id] = hold;
-    if (!word) {
-      if (h || hold) throw Error("另一台裝置已複習此單字");
-      continue;
-    }
-    const name = word.word.toLowerCase();
-    if (names.has(name)) throw Error("同字不同 ID");
-    names.add(name);
-    words.push(word);
-    // Each FSRS state is inseparable from the exact reviews that produced it.
-    if (h) {
-      cards[id] = h.card;
-      logs.push(...h.logs);
+    try {
+      const word = pick(old.get(id), left.get(id), right.get(id));
+      // A restored backup can omit a word reviewed on the other device.
+      // Resolve the history before accepting removal of that word.
+      const h = mergeHistory(base, a, b, id, settings.retention);
+      const hold = pick(base?.holds?.[id], a.holds?.[id], b.holds?.[id]);
+      if (hold) holds[id] = hold;
+      if (!word) {
+        if (h || hold) throw Error("另一台裝置已複習此單字");
+        continue;
+      }
+      const name = word.word.toLowerCase();
+      if (names.has(name)) throw Error("同字不同 ID");
+      names.add(name);
+      words.push(word);
+      // Each FSRS state is inseparable from the exact reviews that produced it.
+      if (h) {
+        cards[id] = h.card;
+        logs.push(...h.logs);
+      }
+    } catch (error) {
+      const label = left.get(id)?.word ?? right.get(id)?.word ?? id;
+      throw Error(
+        label + " · " + (error instanceof Error ? error.message : "無法合併"),
+      );
     }
   }
   logs.sort((a, b) => +a.log.review - +b.log.review);
@@ -89,7 +190,7 @@ function mergeDeck(base: Deck | undefined, a: Deck, b: Deck): Deck {
     words,
     cards,
     logs,
-    settings: pick(base?.settings, a.settings, b.settings)!,
+    settings,
   };
 }
 export function reconcile(
@@ -97,6 +198,7 @@ export function reconcile(
   local: Snapshot,
   remote: Snapshot,
   keepBoth = false,
+  report?: (reason: string) => void,
 ): Snapshot | null {
   const names = new Set([...local.decks, ...remote.decks].map((d) => d.name));
   const decks: Deck[] = [];
@@ -111,8 +213,13 @@ export function reconcile(
         const d = pick(old, a, b);
         if (d) decks.push(d);
       }
-    } catch {
-      if (!keepBoth) return null;
+    } catch (error) {
+      if (!keepBoth) {
+        report?.(
+          name + " · " + (error instanceof Error ? error.message : "無法合併"),
+        );
+        return null;
+      }
       if (b) decks.push(b);
       if (a) {
         let copy = name + "（本機副本）",

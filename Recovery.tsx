@@ -72,8 +72,8 @@ export function RecoveryPanel({
     <section className="recovery">
       <h3>自動備份與歷史版本</h3>
       <p>
-        本機保留最近 7 個有變更日首次儲存前的進度，以及最近 3
-        次還原前的副本。清除網站資料會一併刪除，請定期匯出完整備份。
+        本機保留最近 7 個有變更日首次儲存前的進度，以及最近 3 次還原前與最近 3
+        次套用雲端變更前的副本。清除網站資料會一併刪除，請定期匯出完整備份。
       </p>
       <details>
         <summary>本機備份（{items.length}）</summary>
@@ -81,8 +81,12 @@ export function RecoveryPanel({
           <div className="between" key={v.key}>
             <div>
               <b>
-                {v.key.startsWith("restore-") ? "還原前" : "每日"} ·{" "}
-                {time(v.at)}
+                {v.key.startsWith("restore-")
+                  ? "還原前"
+                  : v.key.startsWith("sync-")
+                    ? "同步前"
+                    : "每日"}{" "}
+                · {time(v.at)}
               </b>
               <small>
                 {v.decks} 個詞庫 · {v.words} 個單字 · {v.logs} 筆評級
@@ -114,7 +118,7 @@ export function RecoveryPanel({
                 <small>{time(v.saved_at)}</small>
               </div>
               <button
-                disabled={busy}
+                disabled={busy || cloud.syncing}
                 onClick={() =>
                   run(async () =>
                     review(

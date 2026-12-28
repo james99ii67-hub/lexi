@@ -24,7 +24,7 @@ export const defaults = { limit: 20, retention: 90, exam: "", theme: "自動" };
 export type Personal = {
   holds?: Record<string, string>;
   cards: Record<string, Card>;
-  logs: { id: string; log: ReviewLog }[];
+  logs: { id: string; log: ReviewLog; eventId?: string; retention?: number }[];
   settings: typeof defaults;
 };
 export type Feed = {
@@ -129,7 +129,7 @@ export async function write(
   edit: boolean,
   box?: Box,
   before?: import("./snapshots").Snapshot,
-  restoring = false,
+  restoring: boolean | "sync" = false,
 ) {
   const tx = db.transaction(["lexicon", "personal"], "readwrite"),
     store = tx.objectStore("personal");
@@ -140,9 +140,12 @@ export async function write(
   if (before?.decks.length) {
     const index: Recovery[] = (await store.get("recovery-index")) ?? [];
     const at = Date.now();
-    const key = restoring
-      ? "restore-" + p.revision
-      : "daily-" + day(new Date(at));
+    const key =
+      restoring === "sync"
+        ? "sync-" + p.revision
+        : restoring
+          ? "restore-" + p.revision
+          : "daily-" + day(new Date(at));
     if (!index.some((v) => v.key === key)) {
       const item = {
         key,
@@ -153,10 +156,15 @@ export async function write(
       };
       const keep: Recovery[] = [];
       let dailyCount = 0,
+        syncCount = 0,
         restoreCount = 0;
       for (const v of [item, ...index]) {
         if (
-          v.key.startsWith("daily-") ? ++dailyCount <= 7 : ++restoreCount <= 3
+          v.key.startsWith("daily-")
+            ? ++dailyCount <= 7
+            : v.key.startsWith("sync-")
+              ? ++syncCount <= 3
+              : ++restoreCount <= 3
         )
           keep.push(v);
         else await store.delete(v.key);
@@ -278,7 +286,18 @@ function validate(x: any): Deck {
       if (typeof record[key] === "string") record[key] = new Date(record[key]);
   }
   const counts = new Map();
-  for (const { id, log } of x.logs) {
+  const attempts = new Set<string>();
+  for (const { id, log, eventId, retention } of x.logs) {
+    if (eventId !== undefined) {
+      if (typeof eventId !== "string" || !eventId || attempts.has(eventId))
+        fail();
+      attempts.add(eventId);
+    }
+    if (
+      retention !== undefined &&
+      (!Number.isInteger(retention) || retention < 70 || retention > 99)
+    )
+      fail();
     dates(log);
     if (
       !ids.has(id) ||

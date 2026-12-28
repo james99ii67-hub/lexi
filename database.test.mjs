@@ -11,11 +11,24 @@ grant usage on schema auth to authenticated`);
 const migration = fs.readFileSync("supabase/lexi.sql", "utf8");
 await db.exec(migration);
 await db.exec(migration);
+await db.exec("create publication supabase_realtime");
+const realtime = fs.readFileSync("supabase/realtime.sql", "utf8");
+await db.exec(realtime);
+await db.exec(realtime);
+assert.equal(
+  (
+    await db.query(
+      "select attnames::text as names from pg_publication_tables where pubname='supabase_realtime'",
+    )
+  ).rows[0].names,
+  "{owner,revision}",
+);
 const save = async (expected) =>
   (
-    await db.query("select public.lexi_save($1,'{\"schema\":1,\"decks\":[{}]}') as r", [
-      expected,
-    ])
+    await db.query(
+      'select public.lexi_save($1,\'{"schema":1,"decks":[{}]}\') as r',
+      [expected],
+    )
   ).rows[0].r;
 await db.exec(`set role anon; set test.uid='${me}'`);
 await assert.rejects(save(0), /permission denied/);

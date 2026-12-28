@@ -369,7 +369,11 @@ function App() {
   const countdown = s.exam
     ? Math.round((Date.parse(s.exam) - Date.parse(today)) / 86400000)
     : null;
-  async function update(p: Partial<Data>, box?: Box, restoring = false) {
+  async function update(
+    p: Partial<Data>,
+    box?: Box,
+    restoring: boolean | "sync" = false,
+  ) {
     if (lock.current) {
       alert("資料儲存中，請再試一次");
       return false;
@@ -389,7 +393,7 @@ function App() {
   }
   const cloud = useCloud({
     data,
-    apply: update,
+    apply: (patch) => update(patch, undefined, "sync"),
     paused: !!detail || editing || examTest || manager,
     reviewing: !!active,
   });
@@ -438,7 +442,15 @@ function App() {
       t,
       g,
     );
-    const after = [...logs, { id: active.id, log }];
+    const after = [
+      ...logs,
+      {
+        id: active.id,
+        log,
+        eventId: crypto.randomUUID(),
+        retention: s.retention,
+      },
+    ];
     if (
       await update({
         cards: { ...cards, [active.id]: card },

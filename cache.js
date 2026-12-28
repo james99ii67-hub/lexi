@@ -11,6 +11,8 @@ if (
 const policy =
   "default-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com " +
   cloud +
+  " " +
+  cloud.replace("https://", "wss://") +
   "; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'";
 const html = fs.readFileSync(dir + "/index.html", "utf8");
 fs.writeFileSync(

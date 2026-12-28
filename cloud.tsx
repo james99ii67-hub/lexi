@@ -62,6 +62,8 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
   const latest = useRef({ data, paused, session, apply, reviewing });
   latest.current = { data, paused, session, apply, reviewing };
   const running = useRef(false);
+  const pending = useRef(false);
+  const previewing = useRef(false);
   const account = session ? host + "/" + session.user.id : "";
   useEffect(() => {
     if (!client) return;
@@ -93,14 +95,12 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
     };
   }, [account]);
   async function run(manual = false, both = false) {
-    if (
-      !client ||
-      !session ||
-      (!enabled && !manual) ||
-      running.current ||
-      latest.current.paused
-    )
+    if (!client || !session || (!enabled && !manual) || latest.current.paused)
       return;
+    if (running.current || previewing.current) {
+      pending.current = true;
+      return;
+    }
     if (!navigator.onLine) {
       show("離線中，恢復連線後再同步");
       return;
@@ -160,10 +160,24 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
         !confirm("本機與雲端已有詞庫。確認合併所有詞庫？建議先完整備份。")
       )
         return;
-      const merged = reconcile(mark?.base ?? blank, local, remote, both);
+      let detail = "";
+      const merged = reconcile(
+        mark?.base ?? blank,
+        local,
+        remote,
+        both,
+        (reason) => {
+          detail = reason;
+        },
+      );
       if (!merged) {
         warn(true);
-        show("兩台裝置有衝突，已暫停同步。保留兩份會建立額外詞庫供你核對。");
+        pending.current = false;
+        show(
+          "兩台裝置有衝突，已暫停同步。" +
+            detail +
+            "。保留兩份會建立額外詞庫供你核對。",
+        );
         return;
       }
       let next = revision;
@@ -205,10 +219,50 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
     } finally {
       running.current = false;
       spin(false);
+      if (pending.current) {
+        pending.current = false;
+        if (latest.current.session?.user.id === session.user.id)
+          void task.current();
+      }
     }
   }
   const task = useRef(run);
   task.current = run;
+  const owner = session?.user.id;
+  useEffect(() => {
+    if (!client || !owner || !enabled || conflict) return;
+    const supabase = client;
+    let timer: number | undefined;
+    const channel = supabase
+      .channel("lexi-versions")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "lexi_versions",
+          filter: "owner=eq." + owner,
+        },
+        ({ new: row }) => {
+          if (row.owner !== owner || document.hidden) return;
+          window.clearTimeout(timer);
+          timer = window.setTimeout(async () => {
+            const mark = await anchor().catch(() => undefined);
+            if (
+              mark?.account === account &&
+              mark.revision < Number(row.revision) &&
+              latest.current.session?.user.id === owner
+            )
+              void task.current();
+          }, 250);
+        },
+      )
+      .subscribe();
+    return () => {
+      window.clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [owner, account, enabled, conflict]);
   useEffect(() => {
     if (!account || !enabled || paused || conflict) return;
     const refresh = () => {
@@ -409,6 +463,7 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
     client && enabled && session
       ? {
           account,
+          syncing: busy,
           async list() {
             const { data: rows, error } = await client
               .from("lexi_versions")
@@ -420,35 +475,52 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
             return rows as { revision: number; saved_at: string }[];
           },
           async readVersion(revision: number) {
-            const mark = await anchor();
-            const guard = () => {
+            if (running.current || previewing.current)
+              throw Error("請先等待同步完成");
+            previewing.current = true;
+            try {
+              const mark = await anchor();
+              const guard = () => {
+                if (
+                  running.current ||
+                  latest.current.data !== data ||
+                  latest.current.session?.user.id !== session.user.id ||
+                  mark?.account !== account ||
+                  !same(snapshot(data), mark.base)
+                )
+                  throw Error("請先完成同步，再重新選取版本");
+              };
+              guard();
+              const { data: row, error } = await client
+                .from("lexi_versions")
+                .select("payload")
+                .eq("owner", session.user.id)
+                .eq("revision", revision)
+                .single();
+              if (error || !row) throw Error("找不到此版本，請重新載入清單");
+              const current = await client
+                .from("lexi_versions")
+                .select("revision")
+                .eq("owner", session.user.id)
+                .order("revision", { ascending: false })
+                .limit(1);
+              guard();
               if (
-                running.current ||
-                latest.current.data !== data ||
-                latest.current.session?.user.id !== session.user.id ||
-                mark?.account !== account ||
-                !same(snapshot(data), mark.base)
+                current.error ||
+                current.data?.[0]?.revision !== mark?.revision
               )
-                throw Error("請先完成同步，再重新選取版本");
-            };
-            guard();
-            const { data: row, error } = await client
-              .from("lexi_versions")
-              .select("payload")
-              .eq("owner", session.user.id)
-              .eq("revision", revision)
-              .single();
-            if (error || !row) throw Error("找不到此版本，請重新載入清單");
-            const current = await client
-              .from("lexi_versions")
-              .select("revision")
-              .eq("owner", session.user.id)
-              .order("revision", { ascending: false })
-              .limit(1);
-            guard();
-            if (current.error || current.data?.[0]?.revision !== mark?.revision)
-              throw Error("雲端有新進度，請先同步再試");
-            return row.payload as Snapshot;
+                throw Error("雲端有新進度，請先同步再試");
+              return row.payload as Snapshot;
+            } finally {
+              previewing.current = false;
+              if (pending.current) {
+                pending.current = false;
+                window.setTimeout(() => {
+                  if (latest.current.session?.user.id === session.user.id)
+                    void task.current();
+                }, 0);
+              }
+            }
           },
         }
       : null;
