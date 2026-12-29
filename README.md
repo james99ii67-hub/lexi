@@ -1,6 +1,6 @@
 # Lexi 學測英文複習
 
-Lexi 是臺灣高中生使用的離線優先 PWA。每日先排到期卡，再依詞庫上限抽新字。產品版本 **3.7**。使用者可只在本機學習，也可以登入同步多台裝置。
+Lexi 是臺灣高中生使用的離線優先 PWA。每日先排到期卡，再依詞庫上限抽新字。產品版本 **3.7.1**。使用者可只在本機學習，也可以登入同步多台裝置。
 
 [開啟正式站](https://james99ii67-hub.github.io/lexi/) · [使用指南](public/guide.txt) · [裝置同步](public/sync.txt) · [交接入口](HANDOFF.md)
 
@@ -24,7 +24,7 @@ Lexi 是臺灣高中生使用的離線優先 PWA。每日先排到期卡，再�
 
 ## 從乾淨的 checkout 開始
 
-Node.js 24、npm、Python 3。瀏覽器測試使用 playwright-core 與系統的 /usr/bin/chromium。從含 package.json 的根目錄執行。
+Node.js 24、npm、Python 3。瀏覽器測試使用 playwright-core 與系統的 /usr/bin/chromium。可用環境變數 `LEXI_CHROMIUM` 指定 Chrome 執行檔。從含 package.json 的根目錄執行。
 
 ```sh
 npm ci
@@ -46,7 +46,7 @@ npm run test:cloud
 node upgrade.test.mjs
 ```
 
-- npm test 覆蓋大考中心分級、評級與統計、額外學習、詞庫、私人來源及復原。預設網址為 http://127.0.0.1:4173/dist/ 。
+- npm test 先跑 [穩定性回歸](stability.test.mjs)，再覆蓋大考中心分級、評級與統計、額外學習、詞庫、私人來源及復原。預設網址為 http://127.0.0.1:4173/dist/ 。
 - test:cloud 先跑 PGlite 的權限、版本、通知測試，再建立 cloud-dist，以模擬 Supabase、WebSocket 和推播回應測試雙瀏覽器。upgrade.test.mjs 自建臨時伺服器測試舊快取升級。
 - 使用隔離瀏覽器與合成資料。正式建置可能載入既有後端設定，測試時避免登入真實帳號。產生的 dist、cloud-dist、截圖和日誌不納入提交。
 
@@ -57,6 +57,8 @@ node upgrade.test.mjs
 - [帳號與同步設定](public/sync.txt) 說明新專案 SQL 順序、登入回呼及 Actions 變數。建置優先採環境變數，兩項皆缺才回讀 supabase/public.json。另建環境前先核對指向，避免誤連正式服務。
 - 另建提醒服務時，先將 supabase/reminders.sql 中的函式網址改成自己的專案，於已套用 lexi.sql 的 Supabase 執行此一次性遷移，並將 supabase/functions/lexi-reminders 部署為同名 Edge Function。修改 VAPID 聯絡網址為自己的 HTTPS 網站。此函式自行驗證登入 JWT 或 Vault 的排程密鑰，部署時停用閘道 JWT 驗證。僅後端服務角色可讀寫訂閱，前端不得放入服務金鑰。以管理員執行 select lexi_internal.reminder_tick(true) 可在不送出通知的情況下測試排程連線及加密。
 - Pages 僅發布靜態檔。SQL 和 Edge Function 需另行管理。發布後核對 Actions、首頁與 sw.js 的資產檔名，檢查五個頁籤、翻卡、離線重開及舊版更新提示。
+
+3.7.1 更新沿用原本的資料表、RPC、IndexedDB 和備份格式。發布前先分別在各裝置匯出完整備份。前端和 lexi-reminders Edge Function 需各自發布，既有環境不需執行 SQL。先在測試環境確認兩端交錯離線評級收斂、設定頁容量與備份匯出、同一訂閱每日提醒及舊快取升級。回退時分別使用上一版前端及函式，保留原資料。
 
 ## 來源與授權
 

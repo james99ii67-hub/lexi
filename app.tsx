@@ -1,3 +1,4 @@
+import { cloze, difficultCard, recentRatings } from "./practice";
 import { useCloud, returning } from "./cloud";
 import type { Box } from "./privateFeed";
 import { markdown } from "./markdown";
@@ -354,11 +355,13 @@ function App() {
     request_retention: s.retention / 100,
     enable_fuzz: false,
   });
-  const difficult = scheduled.filter(
-    (w) =>
-      cards[w.id].lapses ||
-      cards[w.id].difficulty >= 7 ||
-      logs.some((l) => l.id === w.id && l.log.rating === 1),
+  const recent = useMemo(() => recentRatings(logs), [logs]);
+  const difficult = scheduled.filter(({ id }) =>
+    difficultCard(
+      cards[id],
+      recent.get(id) ?? [],
+      engine.get_retrievability(cards[id], now, false),
+    ),
   );
   const date = new Date(today + "T12:00:00+08:00").toLocaleDateString("zh-TW", {
     month: "long",
@@ -692,9 +695,11 @@ function App() {
       </article>
     );
   }
-  const blanks = eligible.filter((w) =>
-    w.example.toLowerCase().includes(w.word.toLowerCase()),
+  const blanks = useMemo(
+    () => (page === 2 ? eligible.filter((w) => cloze(w)) : []),
+    [eligible, page],
   );
+  const question = mode === "例句填空" && active ? cloze(active) : undefined;
   const examDate = s.exam ? new Date(s.exam + "T08:00:00+08:00") : now;
   const target = examDate > now ? examDate : now;
   const forecast = (w: Word) =>
@@ -731,25 +736,21 @@ function App() {
         <div className="center">
           <h1>
             {!back && mode === "例句填空"
-              ? active.example
-                  .split(
-                    new RegExp(
-                      active.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-                      "ig",
-                    ),
-                  )
-                  .join("____")
+              ? question?.prompt
               : !back && (mode === "中文回想英文" || spell)
                 ? active.meaning
-                : active.word}
+                : (question?.answer ?? active.word)}
           </h1>
-          <Sound word={active.word} />
+          {(!question || back) && (
+            <Sound word={question?.answer ?? active.word} />
+          )}
         </div>
         {back ? (
           <>
             {spell && (
               <b>
-                {answer.trim().toLowerCase() === active.word.toLowerCase()
+                {answer.trim().replace(/\s+/g, " ").toLowerCase() ===
+                (question?.answer ?? active.word).toLowerCase()
                   ? "答對了！"
                   : "你的答案：" + answer}
               </b>
@@ -759,6 +760,8 @@ function App() {
         ) : spell ? (
           <input
             autoFocus
+            spellCheck={false}
+            autoCorrect="off"
             autoComplete="off"
             autoCapitalize="none"
             placeholder="輸入英文單字"
@@ -876,7 +879,7 @@ function App() {
           <div key={i}>
             <span>
               <I size={18} />
-              {["待複習", "今日新字", "今日完成", "累計學習"][i]}
+              {["待複習", "今日新字", "今日字數", "累計字數"][i]}
             </span>
             <b>{[due.length, fresh.length, done, learned.length][i]}</b>
           </div>
@@ -1165,6 +1168,10 @@ function App() {
   const stats = (
     <>
       <h2>學習統計</h2>
+      <p>
+        今日已學習 {done} 個單字，評級 {history.length} 次<br />
+        累計已學習 {learned.length} 個單字，評級 {logs.length} 次
+      </p>
       <section>
         <div className="between">
           <h3>每日複習次數</h3>
@@ -1172,6 +1179,7 @@ function App() {
             最近 {period} 天 ▾
           </button>
         </div>
+        <p>每次正式評級都計入，含首次學習與同字重複複習。</p>
         {bars(period)}
         <h3>未來七天到期單字</h3>
         {bars(7, true)}

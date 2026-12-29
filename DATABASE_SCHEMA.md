@@ -1,6 +1,6 @@
 # 資料與相容性契約
 
-以 [model.tsx](model.tsx)、[snapshots.ts](snapshots.ts) 和 Supabase SQL 為準。產品 3.7、本機資料庫 v1、詞條格式 v1、完整備份 v2、雲端 schema 1 各自演進。
+以 [model.tsx](model.tsx)、[snapshots.ts](snapshots.ts) 和 Supabase SQL 為準。產品 3.7.1、本機資料庫 v1、詞條格式 v1、完整備份 v2、雲端 schema 1 各自演進。
 
 ## 詞庫與卡片
 
@@ -35,7 +35,7 @@ read 支援早期缺少 others 的單庫資料。write 在同一筆交易檢查�
 
 兩張表的 owner 均隨帳號刪除而級聯移除。雲端整份快照排除 feed 和裝置授權。localize 依同名詞庫接回本機來源。單版限制為 PostgreSQL 計算的 `octet_length(snapshot::text) <= 8000000`，超出即拒寫。序列化、字元及欄位均影響容量，不能用固定單字數換算。
 
-提醒的 minute 為臺北當日 0–1439 分。lexi_claim_reminders 在排定時間起五分鐘內、同日範圍先標記 handled，再由 Edge Function 處理。tested 用於測試通知節流。VAPID 私鑰與排程驗證資料只留後端。不得查詢或匯出 Vault 內容做交接。
+提醒的 minute 為臺北當日 0–1439 分。lexi_claim_reminders 在排定時間起五分鐘內、同日範圍先標記 handled，再由 Edge Function 處理。3.7.1 在同一次領取內對網路失敗、408、429、5xx 最多重試兩次，間隔 1、2 秒並尊重 Retry-After，單筆預算 30 秒，不跨臺北日期重試。成功、無任務或永久錯誤即停止，404、410 清除失效訂閱。沿用每日通知標籤，逾時無法保證只送達一次。tested 用於測試通知節流。VAPID 私鑰與排程驗證資料只留後端。不得查詢或匯出 Vault 內容做交接。
 
 ## 變更前檢查
 

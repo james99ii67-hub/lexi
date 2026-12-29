@@ -11,7 +11,7 @@ const count = rows.length;
 assert(count > 0);
 const fake = "github_pat_" + crypto.randomUUID().replaceAll("-", "");
 const b = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
+  executablePath: process.env.LEXI_CHROMIUM ?? "/usr/bin/chromium",
   args: ["--no-sandbox"],
 });
 try {

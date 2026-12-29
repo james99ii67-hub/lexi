@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { buildPushPayload } from "npm:@block65/webcrypto-web-push@2.0.0";
-import { allowed, pending } from "./tasks.ts";
+import { allowed, pending, deliver } from "./tasks.ts";
 const db = createClient(
   Deno.env.get("SUPABASE_URL")!,
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -48,7 +48,13 @@ type Sub = {
   keys: { p256dh: string; auth: string };
   expirationTime: null;
 };
-type Row = { owner: string; deck: string; subscription: Sub; endpoint: string };
+type Row = {
+  owner: string;
+  deck: string;
+  handled: string;
+  subscription: Sub;
+  endpoint: string;
+};
 async function send(
   row: Row,
   data: { test: true } | { due: number; fresh: number; day: string },
@@ -61,21 +67,31 @@ async function send(
     row.subscription,
     { ...vapid, subject: "https://james99ii67-hub.github.io/lexi/" },
   );
-  const response = await fetch(row.endpoint, {
-    ...req,
-    redirect: "error",
-    signal: AbortSignal.timeout(8000),
-  });
-  await response.body?.cancel();
-  if ([404, 410].includes(response.status)) {
+  const post = () =>
+    fetch(row.endpoint, {
+      ...req,
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
+    });
+  const result =
+    "test" in data
+      ? await post().then(async (response) => {
+          await response.body?.cancel();
+          return response.ok
+            ? "sent"
+            : [404, 410].includes(response.status)
+              ? "expired"
+              : "failed";
+        })
+      : await deliver(post, data.day);
+  if (result === "expired") {
     await db
       .from("lexi_reminders")
       .delete()
       .eq("owner", row.owner)
       .eq("endpoint", row.endpoint);
-    return "expired";
   }
-  return response.ok ? "sent" : "failed";
+  return result;
 }
 async function dispatch(vapid: Awaited<ReturnType<typeof keys>>) {
   const { data: rows, error: claimError } = await db.rpc(
@@ -98,7 +114,7 @@ async function dispatch(vapid: Awaited<ReturnType<typeof keys>>) {
         (d: { name: string }) => d.name === row.deck,
       );
       const task = deck && pending(deck);
-      if (task) {
+      if (task && task.day === row.handled) {
         if ((await send(row, task, vapid)) === "sent") sent++;
         else failed++;
       }

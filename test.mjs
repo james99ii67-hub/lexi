@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createEmptyCard, fsrs } from "ts-fsrs";
 const browser = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
+  executablePath: process.env.LEXI_CHROMIUM ?? "/usr/bin/chromium",
   args: ["--no-sandbox"],
 });
 try {
@@ -310,7 +310,50 @@ try {
   console.log(
     "PASS extra study: presets, custom count, exit, offline persistence and rollover",
   );
-  console.log("PASS");
+  await p.setViewportSize({ width: 320, height: 568 });
+  await p.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await click("設定");
+  await p.getByText(/本機同步快照估計/).waitFor();
+  await fit();
+  const one = structuredClone(fixture);
+  one.words = [
+    { ...one.words[0], word: "consider", example: "They considered it." },
+  ];
+  one.logs = [];
+  one.cards = {};
+  for (let i = 0; i < 4; i++) {
+    const time = new Date(+start + 86400000 - 60000 + i * 10000);
+    const { card, log } = fsrs({ enable_fuzz: false }).next(
+      one.cards[easy.id] ?? createEmptyCard(time),
+      time,
+      3,
+    );
+    one.cards[easy.id] = card;
+    one.logs.push({ id: easy.id, log });
+  }
+  await p
+    .locator("[type=file]")
+    .setInputFiles({
+      name: "one.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(one)),
+    });
+  await p.locator(".hero").waitFor();
+  await click("統計");
+  await p.getByText(/今日已學習 1 個單字，評級 4 次/).waitFor();
+  await fit();
+  await click("測驗");
+  await click("例句填空");
+  assert.equal(await p.locator(".flash h1").innerText(), "They ____ it.");
+  assert.equal(await p.locator(".flash button").count(), 0);
+  await p.locator(".flash input").fill("CONSIDERED");
+  await click("顯示答案");
+  await p.getByText("答對了！").waitFor();
+  await fit();
+  await click("Lexi");
+  await click("設定");
+  assert.equal((await backup()).logs.length, 4);
+  console.log("PASS capacity, repeated reviews, cloze and offline practice");
 } finally {
   await browser.close();
 }

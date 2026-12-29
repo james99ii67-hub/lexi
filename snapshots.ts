@@ -57,6 +57,17 @@ function history(d: Deck | undefined, id: string) {
 type Reviews = Deck["logs"];
 type Review = Reviews[number];
 
+function sameAttempt(a: Review, b: Review) {
+  if (!a.eventId || !b.eventId) return same(a, b);
+  return (
+    a.eventId === b.eventId &&
+    a.id === b.id &&
+    +a.log.review === +b.log.review &&
+    a.log.rating === b.log.rating &&
+    a.retention === b.retention
+  );
+}
+
 function mergeHistory(
   base: Deck | undefined,
   local: Deck,
@@ -70,43 +81,55 @@ function mergeHistory(
   if (same(a, b) || same(b, prior) || same(a, prior)) return pick(prior, a, b);
   if (!a || !b) throw Error("一邊移除了複習紀錄");
   const common = prior?.logs ?? [];
+  // Only identified attempts may move across an earlier insertion. Preserve
+  // the entire legacy prefix, whose original retention may be unknown.
+  let fixed = 0;
+  common.forEach((event, index) => {
+    if (!event.eventId) fixed = index + 1;
+  });
   const events = new Map<number, Review>();
   const identities = new Map<string, number>();
-  for (const event of common) {
-    if (event.eventId) identities.set(event.eventId, +event.log.review);
-  }
   for (const branch of [a, b]) {
     if (
-      !same(branch.logs.slice(0, common.length), common) ||
-      branch.logs.length === common.length
+      branch.logs.length <= common.length ||
+      !same(branch.logs.slice(0, fixed), common.slice(0, fixed))
     )
       throw Error("複習歷史曾被修改或還原");
-    let last = +(prior?.card.last_review ?? 0);
-    for (const event of branch.logs.slice(common.length)) {
+    let last = -Infinity;
+    const present = new Set<string>();
+    for (const event of branch.logs) {
       const time = +event.log.review;
-      if (time <= last) throw Error("複習時間順序異常");
+      if (!(time > last)) throw Error("複習時間順序異常");
       last = time;
-      const other = events.get(time);
       if (event.eventId) {
         const known = identities.get(event.eventId);
         if (known !== undefined && known !== time)
           throw Error("同一筆評級有不同時間");
         identities.set(event.eventId, time);
+        present.add(event.eventId);
       }
-      if (
-        other &&
-        (other.log.rating !== event.log.rating ||
-          other.eventId !== event.eventId ||
-          other.retention !== event.retention)
-      )
+      const other = events.get(time);
+      if (other && !sameAttempt(other, event))
         throw Error("同一時間有不同的複習紀錄");
       events.set(time, event);
     }
+    for (const event of common) {
+      const found = events.get(+event.log.review);
+      if (
+        !found ||
+        !sameAttempt(found, event) ||
+        (event.eventId && !present.has(event.eventId))
+      )
+        throw Error("複習歷史曾被修改或還原");
+    }
   }
-  // Preserve the common FSRS state and replay just the new attempts.
-  let card = prior?.card;
-  const logs = [...common];
-  for (const [time, event] of [...events].sort(([x], [y]) => x - y)) {
+  const ordered = [...events].sort(([x], [y]) => x - y);
+  const appendOnly = common.every((event, i) =>
+    sameAttempt(event, ordered[i][1]),
+  );
+  let card = appendOnly ? prior?.card : undefined;
+  const logs = appendOnly ? [...common] : [];
+  for (const [time, event] of ordered.slice(logs.length)) {
     const date = new Date(time);
     const engine = fsrs({
       request_retention: (event.retention ?? retention) / 100,
@@ -183,6 +206,9 @@ function mergeDeck(base: Deck | undefined, a: Deck, b: Deck): Deck {
       );
     }
   }
+  const ids = logs.flatMap((e) => (e.eventId ? [e.eventId] : []));
+  if (new Set(ids).size !== ids.length)
+    throw Error("不同單字使用同一筆評級識別碼");
   logs.sort((a, b) => +a.log.review - +b.log.review);
   return {
     name: a.name,

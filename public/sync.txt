@@ -1,4 +1,4 @@
-Lexi 3.7 ｜ Safari 與主畫面 App 的進度同步
+Lexi 3.7.1 ｜ Safari 與主畫面 App 的進度同步
 
 個人使用建議先在 Supabase 後台的 Authentication → Users → Add user → Create new user 建立自己的 Lexi 帳號。請使用自己的信箱和獨立密碼，勾選 Auto Confirm User。新專案的 Supabase 管理員帳號與 Lexi 的登入帳號各自獨立。個人用站請在 Authentication → Sign In / Providers 關閉 Allow new users to sign up，儲存設定。Lexi 的密碼與電子郵件驗證碼表單只登入現有帳號。
 
@@ -14,6 +14,8 @@ Lexi 3.7 ｜ Safari 與主畫面 App 的進度同步
 二、尚未啟用雲端時
 
 可以先透過「設定 → 完整備份」存入 iPhone 的「檔案」。在主畫面 App 點「還原備份」。還原會取代該裝置所有 Lexi 詞庫，請先保留原檔。這是一次移轉。移轉後盡量固定在一處複習。
+
+設定會顯示本機全部詞庫同步快照的估計容量與上次成功同步時間。單版上限 8 MB，達 80% 時提醒。合併後超限會停止上傳，請先匯出完整備份，勿清除網站資料。
 
 三、站長設定
 

@@ -52,3 +52,36 @@ export function allowed(endpoint: string) {
     return false;
   }
 }
+
+// Retry inside a single SQL claim. Never release handled after an ambiguous send.
+export async function deliver(
+  send: () => Promise<Response>,
+  date: string,
+  now = Date.now,
+  wait = (ms: number) =>
+    new Promise<void>((resolve) => setTimeout(resolve, ms)),
+) {
+  const deadline = now() + 30_000;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (day(now()) !== date || now() + 8000 > deadline) break;
+    const response = await send().catch(() => null);
+    if (response) {
+      await response.body?.cancel().catch(() => {});
+      if (response.ok) return "sent";
+      if ([404, 410].includes(response.status)) return "expired";
+      if (![408, 429].includes(response.status) && response.status < 500) break;
+    }
+    if (attempt === 2) break;
+    const after = response?.headers.get("Retry-After");
+    let delay = 1000 * 2 ** attempt;
+    if (after) {
+      const requested = /^\d+$/.test(after)
+        ? Number(after) * 1000
+        : Date.parse(after) - now();
+      if (Number.isFinite(requested)) delay = Math.max(delay, requested);
+    }
+    if (now() + delay + 8000 > deadline || day(now() + delay) !== date) break;
+    await wait(delay);
+  }
+  return "failed";
+}

@@ -1,5 +1,6 @@
 import { Reminders, stopReminders } from "./Reminders";
-import { useState, useEffect, useRef } from "react";
+import { capacity, snapshotBytes, limitBytes } from "./capacity";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { Cloud, RefreshCw } from "lucide-react";
 import { createClient, type Session } from "@supabase/supabase-js";
 import { anchor, checkpoint, read, type Data } from "./model";
@@ -11,6 +12,34 @@ import {
   reconcile,
   type Snapshot,
 } from "./snapshots";
+function Usage({ data, checked }: { data: Data; checked: string }) {
+  const bytes = useMemo(() => snapshotBytes(snapshot(data)), [data]);
+  const level = capacity(bytes);
+  return (
+    <>
+      <p>
+        本機同步快照估計 {(bytes / 1e6).toFixed(3)} MB / 8 MB（
+        {((100 * bytes) / limitBytes).toFixed(1)}%）
+        <br />
+        上次成功同步　
+        {checked ? new Date(checked).toLocaleString("zh-TW") : "尚無紀錄"}
+      </p>
+      {level !== "normal" && (
+        <p role="alert">
+          {level === "over" ? "已超過上限，無法上傳" : "快照已接近或達到上限"}
+          ，請先匯出完整備份。
+        </p>
+      )}
+    </>
+  );
+}
+
+function syncError(status: number) {
+  if (status === 401 || status === 403)
+    return Error("請重新登入並確認帳號權限");
+  if (!status) return Error("無法連線，請檢查網路");
+  return Error("雲端讀寫失敗，請稍後再試");
+}
 const host = import.meta.env.VITE_SUPABASE_URL;
 const pub = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const configured =
@@ -53,6 +82,7 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
     window.addEventListener("online", refresh);
     return () => window.removeEventListener("online", refresh);
   }, []);
+  const [lastSync, setLastSync] = useState("");
   const [session, login] = useState<Session | null>(null),
     [enabled, link] = useState(false),
     [message, show] = useState(""),
@@ -78,6 +108,7 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
   }, []);
   useEffect(() => {
     let active = true;
+    setLastSync("");
     link(false);
     warn(false);
     if (account)
@@ -86,6 +117,7 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
         if (mark && mark.account !== account)
           show("此裝置已連結另一帳號，請登出並使用原帳號。");
         else if (mark) {
+          setLastSync(mark.checked);
           link(true);
           show("正在檢查雲端進度");
         } else show("確認帳號後，啟用同步以合併這台裝置的資料。");
@@ -126,7 +158,7 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
         .eq("owner", session.user.id)
         .order("revision", { ascending: false })
         .limit(1);
-      if (head.error) throw Error("無法讀取雲端，請確認登入狀態與資料表設定");
+      if (head.error) throw syncError(head.status);
       const revision = Number(head.data[0]?.revision ?? 0);
       if (mark && revision < mark.revision)
         throw Error("雲端版本倒退，已停止覆寫");
@@ -183,11 +215,13 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
       let next = revision;
       if (!same(merged, remote)) {
         if (!merged.decks.length) throw Error("無法用空白資料覆蓋雲端");
+        if (snapshotBytes(merged) > limitBytes)
+          throw Error("合併後快照超過 8 MB，未上傳，請先匯出完整備份");
         const saved = await client.rpc("lexi_save", {
           expected: revision,
           snapshot: merged,
         });
-        if (saved.error) throw Error("尚未上傳，請檢查網路、登入或資料大小");
+        if (saved.error) throw syncError(saved.status);
         if (saved.data === -1) throw Error("其他裝置剛完成同步，請再試一次");
         next = Number(saved.data);
         if (next !== revision + 1) throw Error("未能確認上傳結果");
@@ -202,6 +236,7 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
         { account, base: merged, revision: next, checked },
         initial.data.revision + Number(changed),
       );
+      setLastSync(checked);
       link(true);
       warn(false);
       show(
@@ -296,6 +331,7 @@ export function useCloud({ data, apply, paused, reviewing }: Args) {
       <h3>
         <Cloud size={21} /> 帳號與雲端同步
       </h3>
+      <Usage data={data} checked={lastSync} />
       {!client ? (
         <>
           <p>

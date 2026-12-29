@@ -3,7 +3,7 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const url = "http://127.0.0.1:4173/cloud-dist/";
 const browser = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
+  executablePath: process.env.LEXI_CHROMIUM ?? "/usr/bin/chromium",
   args: ["--no-sandbox"],
 });
 const user = {
@@ -181,6 +181,7 @@ try {
   await a.rate("Easy");
   await a.click("設定");
   await a.sign();
+  await a.see(/上次成功同步.*[0-9]/);
   await a.p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await a.click("開啟每日提醒");
   await a.see("已儲存，每天 20:00");
@@ -351,6 +352,31 @@ try {
   console.log(
     "PASS two isolated browsers: onboarding, download, offline reopen/retry, conflict copies",
   );
+  await other.c.close();
+  const before = revision;
+  const huge = structuredClone(payload.decks[0]);
+  huge.words[0].example = "字".repeat(2700000);
+  extra.p.once("dialog", (d) => d.accept());
+  await extra.p
+    .locator("[type=file]")
+    .setInputFiles({
+      name: "large.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ ...huge, version: 2, others: [] })),
+    });
+  await extra.p.locator(".hero").waitFor();
+  await extra.click("設定");
+  await extra.see("已超過上限");
+  await extra.click("立即同步");
+  await extra.see("合併後快照超過");
+  assert.equal(revision, before);
+  const download = extra.p.waitForEvent("download");
+  await extra.click("完整備份");
+  const { readFileSync } = await import("node:fs");
+  const exported = JSON.parse(readFileSync(await (await download).path()));
+  assert.equal(exported.words[0].example.length, 2700000);
+  assert.deepEqual(exported.logs, huge.logs);
+  console.log("PASS oversized snapshot blocked, local export intact");
 } finally {
   await browser.close();
 }

@@ -83,3 +83,33 @@ assert.equal(opened, self.registration.scope);
 console.log(
   "PASS Taipei completion, SQL duplicate prevention, service worker display and app launch",
 );
+
+import { deliver } from "./supabase/functions/lexi-reminders/tasks.ts";
+async function scenario(statuses, expected, count, start = now, headers = {}) {
+  let calls = 0,
+    clock = start;
+  const result = await deliver(
+    async () => {
+      const status = statuses[calls++];
+      if (!status) throw Error("offline");
+      return new Response(null, { status, headers });
+    },
+    "2026-02-04",
+    () => clock,
+    async (ms) => {
+      clock += ms;
+    },
+  );
+  assert.equal(result, expected);
+  assert.equal(calls, count);
+}
+await scenario([503, 429, 201, 201], "sent", 3);
+await scenario([0, 201], "sent", 2);
+await scenario([0, 0, 0, 201], "failed", 3);
+await scenario([410, 201], "expired", 1);
+await scenario([403, 201], "failed", 1);
+await scenario([429, 201], "failed", 1, now, { "Retry-After": "60" });
+await scenario([500, 201], "failed", 1, now + 4 * 3600000 - 500);
+await scenario([201], "failed", 0, now + 4 * 3600000);
+assert.equal(shown.tag, "lexi-daily-2026-02-04");
+console.log("PASS bounded delivery, permanent failures and Taipei midnight");

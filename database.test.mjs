@@ -2,6 +2,19 @@ import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 const db = new PGlite();
+import { snapshotBytes } from "./capacity.ts";
+const sample = {
+  unicode: '繁體：,"a',
+  values: [0.00000012, 1e21, true, null, { text: "🙂" }],
+};
+assert.equal(
+  snapshotBytes(sample),
+  (
+    await db.query("select octet_length($1::jsonb::text) as bytes", [
+      JSON.stringify(sample),
+    ])
+  ).rows[0].bytes,
+);
 const me = "00000000-0000-4000-8000-000000000001",
   other = "00000000-0000-4000-8000-000000000002";
 await db.exec(`create role anon; create role authenticated; create schema auth;
